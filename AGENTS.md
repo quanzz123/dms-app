@@ -39,3 +39,35 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Project Architecture & Layering
+
+Follow this strict separation of concerns when adding or modifying features:
+
+- **`src/types/` (`@/types`)**: All API payloads, responses, and domain interfaces/types (`src/types/api.ts` for `ApiResponse<T>`, `ApiErrorObject`, `PaginationMeta`). Re-export from `src/types/index.ts`.
+- **`src/services/`**: Pure async API call functions only (using `fetch` or `XMLHttpRequest`). Do **not** define or re-export domain `interface`/`type`s in `src/services/`; import them from `@/types`.
+- **`src/lib/query-keys.ts` & `src/lib/query-client.ts`**: Centralized `queryKeys` factory and shared `queryClient` (handles `UnauthorizedError` globally via `QueryCache`/`MutationCache` and syncs React Native `AppState` focus).
+- **`src/queries/` (`@/queries`)**: Domain TanStack Query hooks (`useQuery`, `useInfiniteQuery`) that read `accessToken` from `useAuth()` and reference `queryKeys`. Re-export from `src/queries/index.ts`.
+- **`src/mutations/` (`@/mutations`)**: Domain TanStack Query mutation hooks (`useMutation`) that encapsulate `accessToken`, media uploads, and `queryClient.invalidateQueries` / `setQueryData`. Re-export from `src/mutations/index.ts`.
+- **`src/stores/` (`@/stores`)**: **Zustand** stores for client-side UI/draft state only (`useOrderDraftStore`, `useAppUiStore`). Do **not** duplicate server state in Zustand.
+- **`src/schemas/` (`@/schemas`)**: **Zod** validation schemas and inferred `*FormValues` types. Re-export from `src/schemas/index.ts`.
+- **`src/contexts/auth-context.tsx`**: Auth session/user hydration (`expo-secure-store`) and `signOut` (clears `queryClient` and `useOrderDraftStore`).
+- **`src/app/` & `src/components/`**: Screens and UI modals should consume `@/queries`, `@/mutations`, `@/stores`, `@/schemas`, and `@/types` rather than calling `src/services/` or `useQuery`/`useMutation` directly.
+
+## Forms, Validation & React Compiler Rules
+
+- Use **React Hook Form** (`useForm`, `Controller`, `useWatch`) with **Zod** (`zodResolver`) for forms.
+- `experiments.reactCompiler` is enabled in `app.json`:
+  - Always use `useWatch({ control, name })` instead of `watch()` from `useForm`.
+  - Wrap `handleSubmit` for React Native event handlers: `onPress={() => void handleSubmit(onSubmit)()}`.
+  - Avoid synchronous `setState` inside `useEffect` bodies (`react-hooks/set-state-in-effect`).
+
+## Checklist When Adding a New Feature
+
+1. Define types in `src/types/<domain>.ts` and export from `src/types/index.ts`.
+2. Add API functions in `src/services/<domain>.ts`.
+3. Add query keys in `src/lib/query-keys.ts`.
+4. Add query/mutation hooks in `src/queries/<domain>.ts` and `src/mutations/<domain>.ts` (export from `index.ts`).
+5. Add Zod schemas in `src/schemas/<domain>.ts` if the feature includes forms.
+6. Implement the screen/modal in `src/app/` or `src/components/` using the hooks and schemas above.
+7. Run `npx tsc --noEmit` and `npx expo lint` with zero errors/warnings before finishing.
