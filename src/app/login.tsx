@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import { zodResolver } from '@hookform/resolvers/zod';
 import Constants from 'expo-constants';
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
   Alert,
@@ -17,6 +19,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
+import { LoginFormValues, loginSchema } from '@/schemas';
 
 const BRAND_BLUE = '#0068B7';
 const INPUT_BG = '#F3F4F6';
@@ -25,39 +28,38 @@ const TEXT_MUTED = '#6B7280';
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
 
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 
-  const handleLogin = async () => {
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail) {
-      setErrorMessage('Vui lòng nhập email.');
-      return;
-    }
-    if (!password) {
-      setErrorMessage('Vui lòng nhập mật khẩu.');
-      return;
-    }
-
-    setErrorMessage(null);
-    setIsSubmitting(true);
+  const onSubmit = async (values: LoginFormValues) => {
+    setServerError(null);
     try {
-      await signIn(trimmedEmail, password);
+      await signIn(values.email.trim(), values.password);
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
           : 'Không thể kết nối đến máy chủ. Vui lòng thử lại.';
-      setErrorMessage(message);
-    } finally {
-      setIsSubmitting(false);
+      setServerError(message);
     }
   };
+
+  const displayError =
+    errors.email?.message ?? errors.password?.message ?? serverError;
 
   const handleForgotPassword = () => {
     Alert.alert(
@@ -119,22 +121,29 @@ export default function LoginScreen() {
               <Text style={styles.label}>Email</Text>
               <View style={styles.inputWrapper}>
                 <Ionicons name="mail-outline" size={20} color="#9CA3AF" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="sale@example.com"
-                  placeholderTextColor="#9CA3AF"
-                  value={email}
-                  onChangeText={(text) => {
-                    setEmail(text);
-                    if (errorMessage) setErrorMessage(null);
-                  }}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="email"
-                  textContentType="emailAddress"
-                  returnKeyType="next"
-                  editable={!isSubmitting}
+                <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <TextInput
+                      style={styles.input}
+                      placeholder="sale@example.com"
+                      placeholderTextColor="#9CA3AF"
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={(text) => {
+                        onChange(text);
+                        if (serverError) setServerError(null);
+                      }}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="email"
+                      textContentType="emailAddress"
+                      returnKeyType="next"
+                      editable={!isSubmitting}
+                    />
+                  )}
                 />
               </View>
 
@@ -146,23 +155,30 @@ export default function LoginScreen() {
                   color="#9CA3AF"
                   style={styles.inputIcon}
                 />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Nhập mật khẩu"
-                  placeholderTextColor="#9CA3AF"
-                  value={password}
-                  onChangeText={(text) => {
-                    setPassword(text);
-                    if (errorMessage) setErrorMessage(null);
-                  }}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="password"
-                  textContentType="password"
-                  returnKeyType="done"
-                  onSubmitEditing={handleLogin}
-                  editable={!isSubmitting}
+                <Controller
+                  control={control}
+                  name="password"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Nhập mật khẩu"
+                      placeholderTextColor="#9CA3AF"
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={(text) => {
+                        onChange(text);
+                        if (serverError) setServerError(null);
+                      }}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="password"
+                      textContentType="password"
+                      returnKeyType="done"
+                      onSubmitEditing={() => void handleSubmit(onSubmit)()}
+                      editable={!isSubmitting}
+                    />
+                  )}
                 />
                 <Pressable
                   onPress={() => setShowPassword((prev) => !prev)}
@@ -183,10 +199,10 @@ export default function LoginScreen() {
                 </Pressable>
               </View>
 
-              {errorMessage && (
+              {displayError && (
                 <View style={styles.errorBox}>
                   <Ionicons name="alert-circle-outline" size={18} color="#DC2626" />
-                  <Text style={styles.errorText}>{errorMessage}</Text>
+                  <Text style={styles.errorText}>{displayError}</Text>
                 </View>
               )}
 
@@ -196,7 +212,7 @@ export default function LoginScreen() {
                   pressed && !isSubmitting && styles.loginButtonPressed,
                   isSubmitting && styles.loginButtonDisabled,
                 ]}
-                onPress={handleLogin}
+                onPress={() => void handleSubmit(onSubmit)()}
                 disabled={isSubmitting}>
                 {isSubmitting ? (
                   <ActivityIndicator color="#FFFFFF" />

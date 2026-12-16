@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
@@ -6,6 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useRef, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   ActivityIndicator,
   Alert,
@@ -25,6 +27,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BirthDateModal } from '@/components/birth-date-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
+import { CustomerCreateFormValues, customerCreateSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
 import { createCustomer } from '@/services/customers';
 import {
@@ -41,9 +44,6 @@ const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';
 const TEXT_DARK = '#111827';
 const TEXT_MUTED = '#6B7280';
-
-type Gender = 'male' | 'female';
-type CustomerType = 'individual' | 'company';
 
 function toIsoDate(ddmmyyyy: string): string | undefined {
   const parts = ddmmyyyy.trim().split('/');
@@ -64,12 +64,8 @@ export default function CustomerCreateScreen() {
   const accessToken = session?.accessToken;
 
   const [avatarAsset, setAvatarAsset] = useState<LocalImageAsset | null>(null);
-  const [fullName, setFullName] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [birthDate, setBirthDate] = useState('');
   const [birthModalVisible, setBirthModalVisible] = useState(false);
 
-  const [gender, setGender] = useState<Gender>('male');
   const [province, setProvince] = useState<LocationItem | null>(null);
   const [district, setDistrict] = useState<DistrictItem | null>(null);
   const [ward, setWard] = useState<WardItem | null>(null);
@@ -80,11 +76,31 @@ export default function CustomerCreateScreen() {
   const [locationSearch, setLocationSearch] = useState('');
   const [debouncedLocationSearch, setDebouncedLocationSearch] = useState('');
 
-  const [address, setAddress] = useState('');
-  const [customerType, setCustomerType] = useState<CustomerType>('individual');
-  const [taxCode, setTaxCode] = useState('');
-  const [note, setNote] = useState('');
   const clientIdRef = useRef<string>(Crypto.randomUUID());
+
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    formState: { isValid },
+  } = useForm<CustomerCreateFormValues>({
+    resolver: zodResolver(customerCreateSchema),
+    defaultValues: {
+      fullName: '',
+      phoneNumber: '',
+      birthDate: '',
+      gender: 'male',
+      address: '',
+      customerType: 'individual',
+      taxCode: '',
+      note: '',
+    },
+    mode: 'onChange',
+  });
+
+  const birthDate = useWatch({ control, name: 'birthDate' });
+  const gender = useWatch({ control, name: 'gender' });
+  const customerType = useWatch({ control, name: 'customerType' });
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -203,7 +219,7 @@ export default function CustomerCreateScreen() {
   };
 
   const createCustomerMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (values: CustomerCreateFormValues) => {
       let avatarUrl: string | undefined;
       if (avatarAsset) {
         const uploaded = await uploadMultipleMedia(accessToken!, [avatarAsset], 'general');
@@ -212,17 +228,17 @@ export default function CustomerCreateScreen() {
 
       return createCustomer(accessToken!, {
         clientId: clientIdRef.current,
-        fullName: fullName.trim(),
-        phoneNumber: phoneNumber.replace(/\s+/g, ''),
-        address: address.trim(),
+        fullName: values.fullName.trim(),
+        phoneNumber: values.phoneNumber.replace(/\s+/g, ''),
+        address: values.address.trim(),
         province: province?.name,
         district: district?.name,
         ward: ward?.name,
-        dateOfBirth: toIsoDate(birthDate),
-        gender: gender === 'male' ? 'MALE' : 'FEMALE',
-        customerType: customerType === 'individual' ? 'INDIVIDUAL' : 'COMPANY',
-        taxCode: taxCode.trim() || undefined,
-        description: note.trim() || undefined,
+        dateOfBirth: toIsoDate(values.birthDate),
+        gender: values.gender === 'male' ? 'MALE' : 'FEMALE',
+        customerType: values.customerType === 'individual' ? 'INDIVIDUAL' : 'COMPANY',
+        taxCode: values.taxCode?.trim() || undefined,
+        description: values.note?.trim() || undefined,
         avatar: avatarUrl,
       });
     },
@@ -245,18 +261,13 @@ export default function CustomerCreateScreen() {
 
   const isSubmitting = createCustomerMutation.isPending;
 
-  const canSubmit =
-    fullName.trim().length > 0 &&
-    phoneNumber.trim().length > 0 &&
-    birthDate.trim().length > 0 &&
-    address.trim().length > 0 &&
-    !isSubmitting;
+  const canSubmit = isValid && !isSubmitting;
 
-  const handleSubmit = () => {
-    if (!canSubmit || !accessToken) {
+  const onSubmit = (values: CustomerCreateFormValues) => {
+    if (!accessToken || isSubmitting) {
       return;
     }
-    createCustomerMutation.mutate();
+    createCustomerMutation.mutate(values);
   };
 
   return (
@@ -319,25 +330,39 @@ export default function CustomerCreateScreen() {
           <Text style={styles.fieldLabel}>
             Tên khách hàng <Text style={styles.requiredMark}>*</Text>
           </Text>
-          <TextInput
-            style={styles.textInput}
-            placeholder="Nhập tên khách hàng"
-            placeholderTextColor="#9CA3AF"
-            value={fullName}
-            onChangeText={setFullName}
+          <Controller
+            control={control}
+            name="fullName"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                style={styles.textInput}
+                placeholder="Nhập tên khách hàng"
+                placeholderTextColor="#9CA3AF"
+                value={value}
+                onBlur={onBlur}
+                onChangeText={onChange}
+              />
+            )}
           />
 
           {/* Số điện thoại * */}
           <Text style={styles.fieldLabel}>
             Số điện thoại <Text style={styles.requiredMark}>*</Text>
           </Text>
-          <TextInput
-            style={styles.textInput}
-            placeholder="Ví dụ 0938 112 233"
-            placeholderTextColor="#9CA3AF"
-            value={phoneNumber}
-            onChangeText={setPhoneNumber}
-            keyboardType="phone-pad"
+          <Controller
+            control={control}
+            name="phoneNumber"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                style={styles.textInput}
+                placeholder="Ví dụ 0938 112 233"
+                placeholderTextColor="#9CA3AF"
+                value={value}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                keyboardType="phone-pad"
+              />
+            )}
           />
 
           {/* Ngày sinh * */}
@@ -373,7 +398,7 @@ export default function CustomerCreateScreen() {
                 <Pressable
                   key={opt.key}
                   style={[styles.segmentedItem, active && styles.segmentedItemActive]}
-                  onPress={() => setGender(opt.key)}>
+                  onPress={() => setValue('gender', opt.key, { shouldValidate: true })}>
                   <Text
                     style={[
                       styles.segmentedLabel,
@@ -453,14 +478,21 @@ export default function CustomerCreateScreen() {
           <Text style={styles.fieldLabel}>
             Địa chỉ <Text style={styles.requiredMark}>*</Text>
           </Text>
-          <TextInput
-            style={styles.multilineInput}
-            placeholder="Số nhà, tên đường"
-            placeholderTextColor="#9CA3AF"
-            value={address}
-            onChangeText={setAddress}
-            multiline
-            textAlignVertical="top"
+          <Controller
+            control={control}
+            name="address"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                style={styles.multilineInput}
+                placeholder="Số nhà, tên đường"
+                placeholderTextColor="#9CA3AF"
+                value={value}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                multiline
+                textAlignVertical="top"
+              />
+            )}
           />
 
           {/* Loại khách */}
@@ -477,7 +509,7 @@ export default function CustomerCreateScreen() {
                 <Pressable
                   key={opt.key}
                   style={[styles.segmentedItem, active && styles.segmentedItemActive]}
-                  onPress={() => setCustomerType(opt.key)}>
+                  onPress={() => setValue('customerType', opt.key, { shouldValidate: true })}>
                   <Text
                     style={[
                       styles.segmentedLabel,
@@ -492,24 +524,38 @@ export default function CustomerCreateScreen() {
 
           {/* Mã số thuế */}
           <Text style={styles.fieldLabel}>Mã số thuế</Text>
-          <TextInput
-            style={styles.textInput}
-            placeholder="Nhập mã số thuế"
-            placeholderTextColor="#9CA3AF"
-            value={taxCode}
-            onChangeText={setTaxCode}
+          <Controller
+            control={control}
+            name="taxCode"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                style={styles.textInput}
+                placeholder="Nhập mã số thuế"
+                placeholderTextColor="#9CA3AF"
+                value={value}
+                onBlur={onBlur}
+                onChangeText={onChange}
+              />
+            )}
           />
 
           {/* Ghi chú */}
           <Text style={styles.fieldLabel}>Ghi chú</Text>
-          <TextInput
-            style={styles.multilineInput}
-            placeholder="Nhập ghi chú"
-            placeholderTextColor="#9CA3AF"
-            value={note}
-            onChangeText={setNote}
-            multiline
-            textAlignVertical="top"
+          <Controller
+            control={control}
+            name="note"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                style={styles.multilineInput}
+                placeholder="Nhập ghi chú"
+                placeholderTextColor="#9CA3AF"
+                value={value}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                multiline
+                textAlignVertical="top"
+              />
+            )}
           />
         </ScrollView>
 
@@ -520,7 +566,7 @@ export default function CustomerCreateScreen() {
               !canSubmit && styles.submitButtonDisabled,
               pressed && canSubmit && styles.pressed,
             ]}
-            onPress={handleSubmit}
+            onPress={() => void handleSubmit(onSubmit)()}
             disabled={!canSubmit}>
             {isSubmitting ? (
               <ActivityIndicator color="#FFFFFF" />
@@ -735,7 +781,7 @@ export default function CustomerCreateScreen() {
         value={birthDate}
         onClose={() => setBirthModalVisible(false)}
         onConfirm={(formatted) => {
-          setBirthDate(formatted);
+          setValue('birthDate', formatted, { shouldValidate: true });
           setBirthModalVisible(false);
         }}
       />

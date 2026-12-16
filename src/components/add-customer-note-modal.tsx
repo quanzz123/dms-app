@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   ActivityIndicator,
   Alert,
@@ -18,6 +20,7 @@ import {
 
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
+import { CustomerNoteFormValues, customerNoteSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
 import { createCustomerNote, CustomerNote } from '@/services/customers';
 
@@ -45,9 +48,23 @@ export function AddCustomerNoteModal({
   const queryClient = useQueryClient();
   const accessToken = session?.accessToken;
 
-  const [content, setContent] = useState('');
-  const [pin, setPin] = useState(true);
   const clientIdRef = useRef<string>(Crypto.randomUUID());
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { isValid },
+  } = useForm<CustomerNoteFormValues>({
+    resolver: zodResolver(customerNoteSchema),
+    defaultValues: {
+      content: '',
+      pin: true,
+    },
+    mode: 'onChange',
+  });
+
+  const contentValue = useWatch({ control, name: 'content' });
 
   useEffect(() => {
     if (visible) {
@@ -56,18 +73,17 @@ export function AddCustomerNoteModal({
   }, [visible]);
 
   const createNoteMutation = useMutation({
-    mutationFn: (trimmed: string) =>
+    mutationFn: (values: CustomerNoteFormValues) =>
       createCustomerNote(accessToken!, posCustomerId, {
         clientId: clientIdRef.current,
-        content: trimmed,
-        pin,
+        content: values.content.trim(),
+        pin: values.pin,
       }),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.customers.notes(Number(posCustomerId)),
       });
-      setContent('');
-      setPin(true);
+      reset({ content: '', pin: true });
       onClose();
       onSuccess?.(created);
     },
@@ -83,12 +99,11 @@ export function AddCustomerNoteModal({
   });
 
   const isSubmitting = createNoteMutation.isPending;
-  const trimmedContent = content.trim();
-  const canSave = trimmedContent.length > 0 && !isSubmitting;
+  const canSave = isValid && !isSubmitting;
 
-  const handleSave = () => {
-    if (!accessToken || !canSave) return;
-    createNoteMutation.mutate(trimmedContent);
+  const onSubmit = (values: CustomerNoteFormValues) => {
+    if (!accessToken || isSubmitting) return;
+    createNoteMutation.mutate(values);
   };
 
   return (
@@ -132,18 +147,25 @@ export function AddCustomerNoteModal({
           </View>
 
           <Text style={styles.label}>Nội dung</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ví dụ: Chủ chỉ có mặt buổi sáng, gọi trước khi đến..."
-            placeholderTextColor="#9CA3AF"
-            value={content}
-            onChangeText={setContent}
-            maxLength={500}
-            multiline
-            textAlignVertical="top"
-            editable={!isSubmitting}
+          <Controller
+            control={control}
+            name="content"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                style={styles.input}
+                placeholder="Ví dụ: Chủ chỉ có mặt buổi sáng, gọi trước khi đến..."
+                placeholderTextColor="#9CA3AF"
+                value={value}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                maxLength={500}
+                multiline
+                textAlignVertical="top"
+                editable={!isSubmitting}
+              />
+            )}
           />
-          <Text style={styles.counter}>{content.length}/500</Text>
+          <Text style={styles.counter}>{contentValue.length}/500</Text>
 
           <View style={styles.pinCard}>
             <View style={styles.pinTextCol}>
@@ -152,12 +174,18 @@ export function AddCustomerNoteModal({
                 Hiện ở Tuyến hôm nay, Tạo tuyến và Check-in
               </Text>
             </View>
-            <Switch
-              value={pin}
-              onValueChange={setPin}
-              disabled={isSubmitting}
-              trackColor={{ false: '#D1D5DB', true: BRAND_BLUE }}
-              thumbColor="#FFFFFF"
+            <Controller
+              control={control}
+              name="pin"
+              render={({ field: { onChange, value } }) => (
+                <Switch
+                  value={value}
+                  onValueChange={onChange}
+                  disabled={isSubmitting}
+                  trackColor={{ false: '#D1D5DB', true: BRAND_BLUE }}
+                  thumbColor="#FFFFFF"
+                />
+              )}
             />
           </View>
 
@@ -168,7 +196,7 @@ export function AddCustomerNoteModal({
               pressed && canSave && styles.pressed,
             ]}
             disabled={!canSave}
-            onPress={handleSave}>
+            onPress={() => void handleSubmit(onSubmit)()}>
             {isSubmitting ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (

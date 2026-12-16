@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
@@ -6,6 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useMemo, useRef, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   ActivityIndicator,
   Alert,
@@ -23,9 +25,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
+import {
+  ReturnRequestCreateFormValues,
+  returnRequestCreateSchema,
+} from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
 import { LocalImageAsset, uploadMultipleMedia } from '@/services/media';
-import { createReturnRequest, ReturnRequestType } from '@/services/return-requests';
+import { createReturnRequest } from '@/services/return-requests';
 import { fetchVisitById, VisitOrderItem } from '@/services/visits';
 import { formatVnd } from '@/utils/format';
 
@@ -55,15 +61,30 @@ export default function ReturnRequestCreateScreen() {
   const router = useRouter();
   const accessToken = session?.accessToken;
 
-  const [type, setType] = useState<ReturnRequestType>('return');
   const [selectedOrders, setSelectedOrders] = useState<VisitOrderItem[]>([]);
-  const [content, setContent] = useState('');
   const [photos, setPhotos] = useState<LocalImageAsset[]>([]);
 
   const [orderModalVisible, setOrderModalVisible] = useState(false);
   const [orderSearch, setOrderSearch] = useState('');
   const [draftOrderIds, setDraftOrderIds] = useState<number[]>([]);
   const clientIdRef = useRef<string>(Crypto.randomUUID());
+
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    formState: { isValid },
+  } = useForm<ReturnRequestCreateFormValues>({
+    resolver: zodResolver(returnRequestCreateSchema),
+    defaultValues: {
+      type: 'return',
+      content: '',
+    },
+    mode: 'onChange',
+  });
+
+  const type = useWatch({ control, name: 'type' });
+  const contentValue = useWatch({ control, name: 'content' });
 
   const parsedCustomerId = posCustomerId ? Number(posCustomerId) : NaN;
   const parsedVisitId = visitId ? Number(visitId) : NaN;
@@ -190,18 +211,18 @@ export default function ReturnRequestCreateScreen() {
   };
 
   const createReturnMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (values: ReturnRequestCreateFormValues) => {
       const uploaded = await uploadMultipleMedia(accessToken!, photos, 'return-request');
       const photoMediaIds = uploaded.map((item) => item.id);
 
       const hasVisit = Number.isInteger(parsedVisitId) && parsedVisitId > 0;
       return createReturnRequest(accessToken!, {
         clientId: clientIdRef.current,
-        type,
+        type: values.type,
         posCustomerId: parsedCustomerId,
         source: hasVisit ? 'visit' : 'customer_detail',
         visitId: hasVisit ? parsedVisitId : undefined,
-        content: trimmedContent,
+        content: values.content.trim(),
         photoMediaIds,
         posInvoiceId:
           selectedOrders.length === 1 ? selectedOrders[0].posInvoiceId : undefined,
@@ -230,18 +251,17 @@ export default function ReturnRequestCreateScreen() {
 
   const isSubmitting = createReturnMutation.isPending;
 
-  const trimmedContent = content.trim();
   const canSubmit =
     Boolean(accessToken) &&
     Number.isInteger(parsedCustomerId) &&
     parsedCustomerId > 0 &&
-    trimmedContent.length > 0 &&
+    isValid &&
     photos.length >= 1 &&
     !isSubmitting;
 
-  const handleSubmit = () => {
+  const onSubmit = (values: ReturnRequestCreateFormValues) => {
     if (!accessToken || !canSubmit) return;
-    createReturnMutation.mutate();
+    createReturnMutation.mutate(values);
   };
 
   const subtitle = [
@@ -298,7 +318,7 @@ export default function ReturnRequestCreateScreen() {
                 styles.segmentBtn,
                 type === 'return' && styles.segmentBtnActive,
               ]}
-              onPress={() => setType('return')}>
+              onPress={() => setValue('type', 'return')}>
               <Text
                 style={[
                   styles.segmentText,
@@ -312,7 +332,7 @@ export default function ReturnRequestCreateScreen() {
                 styles.segmentBtn,
                 type === 'warranty' && styles.segmentBtnActive,
               ]}
-              onPress={() => setType('warranty')}>
+              onPress={() => setValue('type', 'warranty')}>
               <Text
                 style={[
                   styles.segmentText,
@@ -345,18 +365,25 @@ export default function ReturnRequestCreateScreen() {
           <Text style={styles.sectionLabel}>
             Nội dung <Text style={styles.requiredMark}>*</Text>
           </Text>
-          <TextInput
-            style={styles.contentInput}
-            placeholder="Mô tả sản phẩm và lý do trả hàng / bảo hành..."
-            placeholderTextColor="#9CA3AF"
-            value={content}
-            onChangeText={setContent}
-            maxLength={500}
-            multiline
-            textAlignVertical="top"
-            editable={!isSubmitting}
+          <Controller
+            control={control}
+            name="content"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                style={styles.contentInput}
+                placeholder="Mô tả sản phẩm và lý do trả hàng / bảo hành..."
+                placeholderTextColor="#9CA3AF"
+                value={value}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                maxLength={500}
+                multiline
+                textAlignVertical="top"
+                editable={!isSubmitting}
+              />
+            )}
           />
-          <Text style={styles.charCounter}>{content.length}/500</Text>
+          <Text style={styles.charCounter}>{contentValue.length}/500</Text>
 
           {/* Ảnh * (ít nhất 1) */}
           <Text style={styles.sectionLabel}>
@@ -401,7 +428,7 @@ export default function ReturnRequestCreateScreen() {
               pressed && canSubmit && styles.pressed,
             ]}
             disabled={!canSubmit}
-            onPress={handleSubmit}>
+            onPress={() => void handleSubmit(onSubmit)()}>
             {isSubmitting ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (

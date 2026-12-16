@@ -24,6 +24,7 @@ import {
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
 import { UnauthorizedError } from '@/services/auth';
+import { useOrderDraftStore } from '@/stores';
 import { fetchCustomerDetail } from '@/services/customers';
 import { createOrder } from '@/services/orders';
 import {
@@ -57,12 +58,17 @@ export default function OrderCreateScreen() {
   const router = useRouter();
   const accessToken = session?.accessToken;
   const numericCustomerId = posCustomerId ? Number(posCustomerId) : NaN;
+  const draftKey = posCustomerId ?? 'default';
+
+  const savedDraft = useOrderDraftStore((state) => state.draftsByCustomer[draftKey]);
+  const saveDraft = useOrderDraftStore((state) => state.saveDraft);
+  const clearDraft = useOrderDraftStore((state) => state.clearDraft);
 
   const [selectedPriceBook, setSelectedPriceBook] = useState<PriceBookItem | null>(
-    null,
+    () => savedDraft?.priceBook ?? null,
   );
   const [priceBookModalVisible, setPriceBookModalVisible] = useState(false);
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cart, setCart] = useState<CartLine[]>(() => savedDraft?.items ?? []);
   const clientIdRef = useRef<string>(Crypto.randomUUID());
 
   const [productModalVisible, setProductModalVisible] = useState(false);
@@ -165,6 +171,7 @@ export default function OrderCreateScreen() {
       });
     },
     onSuccess: (created) => {
+      clearDraft(draftKey);
       void queryClient.invalidateQueries({ queryKey: queryKeys.overview.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.routeDays.all });
@@ -196,6 +203,10 @@ export default function OrderCreateScreen() {
       return;
     }
     if (mode === 'draft') {
+      saveDraft(draftKey, {
+        items: cart,
+        priceBook: selectedPriceBook,
+      });
       Alert.alert(
         'Lưu tạm đơn hàng',
         'Đã lưu tạm giỏ hàng trên thiết bị.',

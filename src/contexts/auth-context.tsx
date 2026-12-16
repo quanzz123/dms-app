@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
 import { queryClient, setUnauthorizedHandler } from '@/lib/query-client';
+import { useOrderDraftStore } from '@/stores';
 import {
   AuthSession,
   fetchCurrentUser,
@@ -106,6 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     await clearAuthSession();
     queryClient.clear();
+    useOrderDraftStore.getState().clearAllDrafts();
     setSession(null);
     setUser(null);
   }, [session]);

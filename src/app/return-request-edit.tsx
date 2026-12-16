@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useMemo, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   ActivityIndicator,
   Alert,
@@ -22,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
+import { ReturnRequestEditFormValues, returnRequestEditSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
 import { LocalImageAsset, uploadMultipleMedia } from '@/services/media';
 import {
@@ -80,7 +83,6 @@ export default function ReturnRequestEditScreen() {
   }, [initialItem]);
 
   const [orders, setOrders] = useState<ReturnRequestOrder[]>(initialOrders);
-  const [content, setContent] = useState(initialItem?.content ?? '');
   const [photos, setPhotos] = useState<EditablePhoto[]>(() =>
     (initialItem?.photos ?? []).map((p) => ({
       key: `remote-${p.mediaId}`,
@@ -89,6 +91,20 @@ export default function ReturnRequestEditScreen() {
       url: p.url,
     })),
   );
+
+  const {
+    control,
+    handleSubmit,
+    formState: { isValid },
+  } = useForm<ReturnRequestEditFormValues>({
+    resolver: zodResolver(returnRequestEditSchema),
+    defaultValues: {
+      content: initialItem?.content ?? '',
+    },
+    mode: 'onChange',
+  });
+
+  const contentValue = useWatch({ control, name: 'content' });
   const [orderModalVisible, setOrderModalVisible] = useState(false);
   const [orderIdInput, setOrderIdInput] = useState(
     initialOrders[0]?.posInvoiceId ? String(initialOrders[0].posInvoiceId) : '',
@@ -238,18 +254,13 @@ export default function ReturnRequestEditScreen() {
     ]);
   };
 
-  const handleSave = () => {
+  const onSubmit = (values: ReturnRequestEditFormValues) => {
     if (!accessToken) return;
-    const trimmedContent = content.trim();
-    if (!trimmedContent) {
-      Alert.alert('Thiếu thông tin', 'Vui lòng nhập nội dung yêu cầu.');
-      return;
-    }
     if (photos.length === 0) {
       Alert.alert('Thiếu ảnh', 'Vui lòng giữ hoặc tải lên ít nhất 1 ảnh.');
       return;
     }
-    saveReturnMutation.mutate(trimmedContent);
+    saveReturnMutation.mutate(values.content.trim());
   };
 
   const isEditable = initialItem.status === 'pending';
@@ -280,7 +291,7 @@ export default function ReturnRequestEditScreen() {
             badgeBg: '#FEF3C7',
             badgeText: '#B45309',
           };
-  const canSubmit = content.trim().length > 0 && photos.length > 0 && !isSaving;
+  const canSubmit = contentValue.trim().length > 0 && photos.length > 0 && !isSaving;
 
   return (
     <View style={styles.root}>
@@ -411,18 +422,25 @@ export default function ReturnRequestEditScreen() {
           </Text>
           {isEditable ? (
             <>
-              <TextInput
-                style={styles.noteInput}
-                placeholder="Nhập nội dung yêu cầu..."
-                placeholderTextColor="#9CA3AF"
-                value={content}
-                onChangeText={setContent}
-                maxLength={500}
-                multiline
-                textAlignVertical="top"
-                editable={!isSaving}
+              <Controller
+                control={control}
+                name="content"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <TextInput
+                    style={styles.noteInput}
+                    placeholder="Nhập nội dung yêu cầu..."
+                    placeholderTextColor="#9CA3AF"
+                    value={value}
+                    onBlur={onBlur}
+                    onChangeText={onChange}
+                    maxLength={500}
+                    multiline
+                    textAlignVertical="top"
+                    editable={!isSaving}
+                  />
+                )}
               />
-              <Text style={styles.charCounter}>{content.length}/500</Text>
+              <Text style={styles.charCounter}>{contentValue.length}/500</Text>
             </>
           ) : (
             <View style={styles.readOnlyCard}>
@@ -500,8 +518,8 @@ export default function ReturnRequestEditScreen() {
                 !canSubmit && styles.saveButtonDisabled,
                 pressed && canSubmit && styles.pressed,
               ]}
-              onPress={handleSave}
-              disabled={!canSubmit}>
+              onPress={() => void handleSubmit(onSubmit)()}
+              disabled={!canSubmit || !isValid}>
               {isSaving ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
