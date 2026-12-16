@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
@@ -24,20 +24,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AddCustomerNoteModal } from '@/components/add-customer-note-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
+import { useCheckOutVisitMutation } from '@/mutations';
+import {
+  useCurrentVisitQuery,
+  useCustomerDetailQuery,
+  useCustomerNotesPreviewQuery,
+  useCustomerPurchasedProductsQuery,
+  useTodayRouteDayQuery,
+  useVisitResultsQuery,
+} from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
-import {
-  fetchCustomerDetail,
-  fetchCustomerNotes,
-} from '@/services/customers';
-import {
-  fetchCustomerPurchasedProducts,
-} from '@/services/products';
-import { fetchTodayRouteDay } from '@/services/route-days';
-import {
-  checkOutVisitById,
-  fetchCurrentVisit,
-  fetchVisitResults,
-} from '@/services/visits';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';
@@ -99,58 +95,17 @@ export default function CheckOutScreen() {
   const [resultNote, setResultNote] = useState('');
   const checkOutClientIdRef = useRef<string>(Crypto.randomUUID());
 
-  const currentVisitQuery = useQuery({
-    queryKey: queryKeys.visits.current,
-    queryFn: () => fetchCurrentVisit(accessToken!),
-    enabled: Boolean(accessToken),
-  });
+  const currentVisitQuery = useCurrentVisitQuery();
 
   const visit = currentVisitQuery.data ?? null;
   const currentCustomerId = visit?.posCustomerId;
 
-  const customerQuery = useQuery({
-    queryKey: queryKeys.customers.detail(currentCustomerId ?? 0),
-    queryFn: () => fetchCustomerDetail(accessToken!, currentCustomerId!),
-    enabled: Boolean(accessToken && currentCustomerId),
-  });
-
-  const routeDayQuery = useQuery({
-    queryKey: queryKeys.routeDays.today,
-    queryFn: () => fetchTodayRouteDay(accessToken!),
-    enabled: Boolean(accessToken && visit),
-  });
-
-  const notesCountQuery = useQuery({
-    queryKey: [...queryKeys.customers.notes(currentCustomerId ?? 0), 'count'],
-    queryFn: () => fetchCustomerNotes(accessToken!, currentCustomerId!, { limit: 1 }),
-    enabled: Boolean(accessToken && currentCustomerId),
-  });
-
-  const recentProductsQuery = useQuery({
-    queryKey: ['customers', currentCustomerId ?? 0, 'purchasedProducts', 'recent'],
-    queryFn: () =>
-      fetchCustomerPurchasedProducts(accessToken!, currentCustomerId!, {
-        sort: 'recent',
-        limit: 5,
-      }),
-    enabled: Boolean(accessToken && currentCustomerId),
-  });
-
-  const topProductsQuery = useQuery({
-    queryKey: ['customers', currentCustomerId ?? 0, 'purchasedProducts', 'most'],
-    queryFn: () =>
-      fetchCustomerPurchasedProducts(accessToken!, currentCustomerId!, {
-        sort: 'most',
-        limit: 5,
-      }),
-    enabled: Boolean(accessToken && currentCustomerId),
-  });
-
-  const visitResultsQuery = useQuery({
-    queryKey: ['visits', 'results'],
-    queryFn: () => fetchVisitResults(accessToken!),
-    enabled: Boolean(accessToken && visit),
-  });
+  const customerQuery = useCustomerDetailQuery(currentCustomerId);
+  const routeDayQuery = useTodayRouteDayQuery(Boolean(visit));
+  const notesCountQuery = useCustomerNotesPreviewQuery(currentCustomerId, 1, 'count');
+  const recentProductsQuery = useCustomerPurchasedProductsQuery(currentCustomerId, 'recent');
+  const topProductsQuery = useCustomerPurchasedProductsQuery(currentCustomerId, 'most');
+  const visitResultsQuery = useVisitResultsQuery(Boolean(visit));
 
   const customer = customerQuery.data ?? null;
   const stop = useMemo(() => {
@@ -235,63 +190,7 @@ export default function CheckOutScreen() {
     [resultCode, visitResults],
   );
 
-  const checkOutMutation = useMutation({
-    mutationFn: async () => {
-      let latitude: number | undefined;
-      let longitude: number | undefined;
-      let accuracyM: number | undefined;
-      let isMockLocation: boolean | undefined;
-
-      try {
-        const perm = await Location.getForegroundPermissionsAsync();
-        if (perm.granted) {
-          const pos = await Location.getCurrentPositionAsync({
-            accuracy: Location.Accuracy.Balanced,
-          });
-          latitude = pos.coords.latitude;
-          longitude = pos.coords.longitude;
-          accuracyM =
-            pos.coords.accuracy !== null && pos.coords.accuracy !== undefined
-              ? Math.round(pos.coords.accuracy * 10) / 10
-              : undefined;
-          isMockLocation = Boolean(pos.mocked);
-        }
-      } catch {
-        // Check-out can proceed even if GPS lookup times out.
-      }
-
-      const trimmedNote = resultNote.trim();
-      return checkOutVisitById(accessToken!, visit!.id, {
-        clientId: checkOutClientIdRef.current,
-        capturedAt: new Date().toISOString(),
-        resultCode: resultCode!,
-        resultReason: trimmedNote || undefined,
-        resultNote: trimmedNote || undefined,
-        latitude,
-        longitude,
-        accuracyM,
-        isMockLocation,
-      });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.routeDays.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.visits.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.overview.all });
-      setIsResultModalVisible(false);
-      Alert.alert('Thành công', 'Đã check-out lượt ghé.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể Check-out',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const checkOutMutation = useCheckOutVisitMutation();
 
   const isCheckingOut = checkOutMutation.isPending;
 
@@ -301,11 +200,68 @@ export default function CheckOutScreen() {
       !isCheckingOut,
   );
 
-  const handleConfirmCheckOut = () => {
+  const handleConfirmCheckOut = async () => {
     if (!accessToken || !visit || !resultCode || !canConfirmCheckOut) {
       return;
     }
-    checkOutMutation.mutate();
+
+    let latitude: number | undefined;
+    let longitude: number | undefined;
+    let accuracyM: number | undefined;
+    let isMockLocation: boolean | undefined;
+
+    try {
+      const perm = await Location.getForegroundPermissionsAsync();
+      if (perm.granted) {
+        const pos = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        latitude = pos.coords.latitude;
+        longitude = pos.coords.longitude;
+        accuracyM =
+          pos.coords.accuracy !== null && pos.coords.accuracy !== undefined
+            ? Math.round(pos.coords.accuracy * 10) / 10
+            : undefined;
+        isMockLocation = Boolean(pos.mocked);
+      }
+    } catch {
+      // Check-out can proceed even if GPS lookup times out.
+    }
+
+    const trimmedNote = resultNote.trim();
+    checkOutMutation.mutate(
+      {
+        visitId: visit.id,
+        payload: {
+          clientId: checkOutClientIdRef.current,
+          capturedAt: new Date().toISOString(),
+          resultCode,
+          resultReason: trimmedNote || undefined,
+          resultNote: trimmedNote || undefined,
+          latitude,
+          longitude,
+          accuracyM,
+          isMockLocation,
+        },
+      },
+      {
+        onSuccess: () => {
+          setIsResultModalVisible(false);
+          Alert.alert('Thành công', 'Đã check-out lượt ghé.', [
+            { text: 'OK', onPress: () => router.back() },
+          ]);
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể Check-out',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   return (

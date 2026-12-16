@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -20,9 +19,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { EndRouteModal } from '@/components/end-route-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
-import { fetchTodayRouteDay } from '@/services/route-days';
-import { fetchCurrentVisit } from '@/services/visits';
+import { useCurrentVisitQuery, useTodayRouteDayQuery } from '@/queries';
 import { RouteDayStop, RouteDayStopStatus } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
@@ -145,17 +142,8 @@ export default function RoutesScreen() {
     };
   }, [startedToast, router]);
 
-  const todayRouteQuery = useQuery({
-    queryKey: queryKeys.routeDays.today,
-    queryFn: () => fetchTodayRouteDay(accessToken!),
-    enabled: Boolean(accessToken),
-  });
-
-  const currentVisitQuery = useQuery({
-    queryKey: queryKeys.visits.current,
-    queryFn: () => fetchCurrentVisit(accessToken!).catch(() => null),
-    enabled: Boolean(accessToken),
-  });
+  const todayRouteQuery = useTodayRouteDayQuery();
+  const currentVisitQuery = useCurrentVisitQuery(true);
 
   useRefreshOnFocus(todayRouteQuery.refetch);
   useRefreshOnFocus(currentVisitQuery.refetch);

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useMemo, useState } from 'react';
@@ -18,13 +18,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AddCustomerNoteModal } from '@/components/add-customer-note-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
-import { fetchCustomerNotes } from '@/services/customers';
+import { useCustomerNotesInfiniteQuery } from '@/queries';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';
 const TEXT_DARK = '#111827';
 const TEXT_MUTED = '#6B7280';
-const PAGE_LIMIT = 20;
 
 function formatNoteDate(iso: string): string {
   const date = new Date(iso);
@@ -50,20 +49,7 @@ export default function CustomerNotesScreen() {
 
   const [isAddModalVisible, setIsAddModalVisible] = useState(false);
 
-  const notesQuery = useInfiniteQuery({
-    queryKey: queryKeys.customers.notes(numericCustomerId),
-    queryFn: ({ pageParam }) =>
-      fetchCustomerNotes(accessToken!, posCustomerId!, {
-        limit: PAGE_LIMIT,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextOffset = lastPage.meta.offset + lastPage.items.length;
-      return nextOffset < lastPage.meta.total ? nextOffset : undefined;
-    },
-    enabled: Boolean(accessToken && posCustomerId),
-  });
+  const notesQuery = useCustomerNotesInfiniteQuery(posCustomerId);
 
   const notes = useMemo(() => {
     const all = notesQuery.data?.pages.flatMap((page) => page.items) ?? [];

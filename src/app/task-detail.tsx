@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -23,14 +22,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
+import { useCompleteTaskMutation, useExplainTaskMutation } from '@/mutations';
+import { useTaskDetailQuery } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
-import { uploadMultipleMedia } from '@/services/media';
-import {
-  completeTask,
-  explainTask,
-  fetchTaskDetail,
-} from '@/services/tasks';
 import { LocalImageAsset, TaskStatus } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
@@ -74,7 +68,6 @@ function formatDateTime(iso: string | null): string {
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const accessToken = session?.accessToken;
   const numericId = id ? Number(id) : NaN;
@@ -95,11 +88,7 @@ export default function TaskDetailScreen() {
   const [explainPhotos, setExplainPhotos] = useState<LocalImageAsset[]>([]);
   const explainClientIdRef = useRef<string>(Crypto.randomUUID());
 
-  const taskQuery = useQuery({
-    queryKey: queryKeys.tasks.detail(numericId),
-    queryFn: () => fetchTaskDetail(accessToken!, id!),
-    enabled: Boolean(accessToken && id),
-  });
+  const taskQuery = useTaskDetailQuery(id);
 
   const task = taskQuery.data ?? null;
   const isLoading = taskQuery.isPending && Boolean(accessToken && id);
@@ -211,68 +200,8 @@ export default function TaskDetailScreen() {
     ]);
   };
 
-  const completeMutation = useMutation({
-    mutationFn: async (trimmedNote: string) => {
-      let photoMediaIds: number[] = [];
-      if (completePhotos.length > 0) {
-        const uploaded = await uploadMultipleMedia(accessToken!, completePhotos, 'task');
-        photoMediaIds = uploaded.map((m) => m.id);
-      }
-
-      return completeTask(accessToken!, task!.id, {
-        photoMediaIds,
-        note: trimmedNote,
-        clientId: completeClientIdRef.current,
-      });
-    },
-    onSuccess: (updated) => {
-      queryClient.setQueryData(queryKeys.tasks.detail(numericId), updated);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.overview.all });
-      Alert.alert('Thành công', 'Đã hoàn thành nhiệm vụ.');
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể hoàn thành',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
-
-  const explainMutation = useMutation({
-    mutationFn: async (trimmedContent: string) => {
-      let photoMediaIds: number[] = [];
-      if (explainPhotos.length > 0) {
-        const uploaded = await uploadMultipleMedia(accessToken!, explainPhotos, 'task');
-        photoMediaIds = uploaded.map((m) => m.id);
-      }
-
-      return explainTask(accessToken!, task!.id, {
-        reasonCode: selectedReasonCode,
-        content: trimmedContent,
-        photoMediaIds,
-        clientId: explainClientIdRef.current,
-      });
-    },
-    onSuccess: (updated) => {
-      queryClient.setQueryData(queryKeys.tasks.detail(numericId), updated);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all });
-      setExplainModalVisible(false);
-      Alert.alert('Thành công', 'Đã gửi giải trình nhiệm vụ.');
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể gửi giải trình',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const completeMutation = useCompleteTaskMutation(numericId);
+  const explainMutation = useExplainTaskMutation(numericId);
 
   const isCompleting = completeMutation.isPending;
   const isExplaining = explainMutation.isPending;
@@ -284,7 +213,27 @@ export default function TaskDetailScreen() {
       Alert.alert('Thiếu thông tin', 'Vui lòng nhập ghi chú kết quả.');
       return;
     }
-    completeMutation.mutate(trimmedNote);
+    completeMutation.mutate(
+      {
+        photos: completePhotos,
+        note: trimmedNote,
+        clientId: completeClientIdRef.current,
+      },
+      {
+        onSuccess: () => {
+          Alert.alert('Thành công', 'Đã hoàn thành nhiệm vụ.');
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể hoàn thành',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   const handleExplainSubmit = () => {
@@ -294,7 +243,29 @@ export default function TaskDetailScreen() {
       Alert.alert('Thiếu thông tin', 'Vui lòng nhập nội dung giải trình.');
       return;
     }
-    explainMutation.mutate(trimmedContent);
+    explainMutation.mutate(
+      {
+        reasonCode: selectedReasonCode,
+        content: trimmedContent,
+        photos: explainPhotos,
+        clientId: explainClientIdRef.current,
+      },
+      {
+        onSuccess: () => {
+          setExplainModalVisible(false);
+          Alert.alert('Thành công', 'Đã gửi giải trình nhiệm vụ.');
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể gửi giải trình',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   const openExplainModal = () => {

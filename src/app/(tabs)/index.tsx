@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -21,11 +20,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
-import { fetchNotificationUnreadCount } from '@/services/notifications';
-import { fetchOverview } from '@/services/overview';
-import { fetchProducts } from '@/services/products';
-import { fetchTasks } from '@/services/tasks';
+import {
+  useNotificationUnreadCountQuery,
+  useOverviewQuery,
+  usePendingTasksCountQuery,
+  useProductsPreviewQuery,
+} from '@/queries';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';
@@ -148,29 +148,10 @@ export default function OverviewScreen() {
     }
   };
 
-  const overviewQuery = useQuery({
-    queryKey: [...queryKeys.overview.all, 'default'],
-    queryFn: () => fetchOverview(accessToken!),
-    enabled: Boolean(accessToken),
-  });
-
-  const productsQuery = useQuery({
-    queryKey: queryKeys.products.list({}),
-    queryFn: () => fetchProducts(accessToken!, { limit: 10, offset: 0 }),
-    enabled: Boolean(accessToken),
-  });
-
-  const tasksQuery = useQuery({
-    queryKey: queryKeys.tasks.list({ status: 'todo,overdue' }),
-    queryFn: () => fetchTasks(accessToken!, { status: ['todo', 'overdue'], limit: 1, offset: 0 }),
-    enabled: Boolean(accessToken),
-  });
-
-  const unreadNotificationsQuery = useQuery({
-    queryKey: queryKeys.notifications.unreadCount,
-    queryFn: () => fetchNotificationUnreadCount(accessToken!),
-    enabled: Boolean(accessToken),
-  });
+  const overviewQuery = useOverviewQuery();
+  const productsQuery = useProductsPreviewQuery(10);
+  const tasksQuery = usePendingTasksCountQuery();
+  const unreadNotificationsQuery = useNotificationUnreadCountQuery();
 
   useRefreshOnFocus(unreadNotificationsQuery.refetch);
 

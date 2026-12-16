@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -22,12 +21,10 @@ import {
   SelectedProductEntry,
 } from '@/components/order-product-picker-modal';
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
+import { useCreateOrderMutation } from '@/mutations';
+import { useCustomerDetailQuery, usePriceBooksQuery } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
 import { useOrderDraftStore } from '@/stores';
-import { fetchCustomerDetail } from '@/services/customers';
-import { createOrder } from '@/services/orders';
-import { fetchPriceBooks } from '@/services/products';
 import { PriceBookItem, ProductItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
@@ -51,10 +48,8 @@ export default function OrderCreateScreen() {
       visitId?: string;
     }>();
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const accessToken = session?.accessToken;
-  const numericCustomerId = posCustomerId ? Number(posCustomerId) : NaN;
   const draftKey = posCustomerId ?? 'default';
 
   const savedDraft = useOrderDraftStore((state) => state.draftsByCustomer[draftKey]);
@@ -70,17 +65,8 @@ export default function OrderCreateScreen() {
 
   const [productModalVisible, setProductModalVisible] = useState(false);
 
-  const customerQuery = useQuery({
-    queryKey: queryKeys.customers.detail(numericCustomerId),
-    queryFn: () => fetchCustomerDetail(accessToken!, posCustomerId!),
-    enabled: Boolean(accessToken && posCustomerId),
-  });
-
-  const priceBooksQuery = useQuery({
-    queryKey: ['priceBooks', posCustomerId ?? null],
-    queryFn: () => fetchPriceBooks(accessToken!, { posCustomerId: posCustomerId! }),
-    enabled: Boolean(accessToken && posCustomerId),
-  });
+  const customerQuery = useCustomerDetailQuery(posCustomerId);
+  const priceBooksQuery = usePriceBooksQuery(posCustomerId);
 
   const customer = customerQuery.data ?? null;
   const priceBooks = priceBooksQuery.data?.items ?? [];
@@ -138,59 +124,7 @@ export default function OrderCreateScreen() {
     setCart(selected);
   };
 
-  const createOrderMutation = useMutation({
-    mutationFn: (parsedCustomerId: number) => {
-      const parsedVisitId = visitId ? Number(visitId) : NaN;
-      return createOrder(accessToken!, {
-        posCustomerId: parsedCustomerId,
-        visitId:
-          Number.isInteger(parsedVisitId) && parsedVisitId > 0
-            ? parsedVisitId
-            : undefined,
-        clientId: clientIdRef.current,
-        priceBookId: selectedPriceBook?.id,
-        saleChannel: 'DIRECT',
-        discountType: 'FIXED',
-        totalDiscount: 0,
-        items: cart.map((line) => {
-          const unitPrice = line.product.discountedPrice ?? line.product.price;
-          return {
-            posProductId: line.product.posProductId,
-            quantity: line.quantity,
-            price: unitPrice,
-            productName: line.product.name,
-            unit: line.product.unit ?? undefined,
-            originalPrice: line.product.price,
-            discountType: 'FIXED',
-            discount: 0,
-          };
-        }),
-      });
-    },
-    onSuccess: (created) => {
-      clearDraft(draftKey);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.overview.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.routeDays.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.visits.all });
-
-      const orderLabel = created.posInvoiceCode ?? created.code ?? '';
-      Alert.alert(
-        'Đặt hàng thành công',
-        orderLabel ? `Đã tạo đơn ${orderLabel}.` : 'Đã tạo đơn hàng thành công.',
-        [{ text: 'OK', onPress: () => router.back() }],
-      );
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể đặt hàng',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const createOrderMutation = useCreateOrderMutation();
 
   const isSubmitting = createOrderMutation.isPending;
 
@@ -218,7 +152,54 @@ export default function OrderCreateScreen() {
     }
 
     if (isSubmitting) return;
-    createOrderMutation.mutate(parsedCustomerId);
+    const parsedVisitId = visitId ? Number(visitId) : NaN;
+    createOrderMutation.mutate(
+      {
+        posCustomerId: parsedCustomerId,
+        visitId:
+          Number.isInteger(parsedVisitId) && parsedVisitId > 0
+            ? parsedVisitId
+            : undefined,
+        clientId: clientIdRef.current,
+        priceBookId: selectedPriceBook?.id,
+        saleChannel: 'DIRECT',
+        discountType: 'FIXED',
+        totalDiscount: 0,
+        items: cart.map((line) => {
+          const unitPrice = line.product.discountedPrice ?? line.product.price;
+          return {
+            posProductId: line.product.posProductId,
+            quantity: line.quantity,
+            price: unitPrice,
+            productName: line.product.name,
+            unit: line.product.unit ?? undefined,
+            originalPrice: line.product.price,
+            discountType: 'FIXED',
+            discount: 0,
+          };
+        }),
+      },
+      {
+        onSuccess: (created) => {
+          clearDraft(draftKey);
+          const orderLabel = created.posInvoiceCode ?? created.code ?? '';
+          Alert.alert(
+            'Đặt hàng thành công',
+            orderLabel ? `Đã tạo đơn ${orderLabel}.` : 'Đã tạo đơn hàng thành công.',
+            [{ text: 'OK', onPress: () => router.back() }],
+          );
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể đặt hàng',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   return (

@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -20,13 +19,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
+import { useSaveRouteMutation } from '@/mutations';
+import { useCustomersInfiniteQuery } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
-import { fetchCustomers } from '@/services/customers';
-import {
-  createRoute,
-  updateRoute,
-} from '@/services/routes';
 import {
   CustomerItem,
   RouteDetail,
@@ -40,7 +35,6 @@ const LIGHT_BLUE_BG = '#E5F1FB';
 const SCREEN_BG = '#F4F7FA';
 const TEXT_DARK = '#111827';
 const TEXT_MUTED = '#6B7280';
-const PAGE_SIZE = 20;
 
 const WEEKDAYS = [
   { value: 1, label: 'T2' },
@@ -83,7 +77,6 @@ function toDisplayDate(iso: string | null): string {
 export default function RouteCreateScreen() {
   const { editData } = useLocalSearchParams<{ editData?: string }>();
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const accessToken = session?.accessToken;
 
@@ -155,24 +148,9 @@ export default function RouteCreateScreen() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const customersQuery = useInfiniteQuery({
-    queryKey: [
-      ...queryKeys.customers.list({ search: debouncedSearch || undefined }),
-      { mine: true },
-    ],
-    queryFn: ({ pageParam }) =>
-      fetchCustomers(accessToken!, {
-        mine: true,
-        search: debouncedSearch || undefined,
-        limit: PAGE_SIZE,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextOffset = lastPage.meta.offset + lastPage.items.length;
-      return nextOffset < lastPage.meta.total ? nextOffset : undefined;
-    },
-    enabled: Boolean(accessToken),
+  const customersQuery = useCustomersInfiniteQuery({
+    mine: true,
+    search: debouncedSearch || undefined,
   });
 
   const customers = useMemo(
@@ -242,11 +220,22 @@ export default function RouteCreateScreen() {
       ? selectedMonthDays.length > 0
       : selectedWeekdays.length > 0);
 
-  const saveRouteMutation = useMutation({
-    mutationFn: () => {
-      const startsOnIso = toIsoDate(startsOnDisplay) ?? today.iso;
-      const endsOnIso = endsOnDisplay ? toIsoDate(endsOnDisplay) : undefined;
-      const payload = {
+  const saveRouteMutation = useSaveRouteMutation(isEditMode ? editRoute.id : undefined);
+
+  const isSaving = saveRouteMutation.isPending;
+
+  const canSave =
+    routeName.trim().length > 0 &&
+    selectedCustomers.length > 0 &&
+    hasValidSchedule &&
+    !isSaving;
+
+  const handleSaveRoute = () => {
+    if (!canSave || !accessToken) return;
+    const startsOnIso = toIsoDate(startsOnDisplay) ?? today.iso;
+    const endsOnIso = endsOnDisplay ? toIsoDate(endsOnDisplay) : undefined;
+    saveRouteMutation.mutate(
+      {
         name: routeName.trim(),
         customerIds: selectedCustomers.map((c) => c.posCustomerId),
         scheduleType,
@@ -261,38 +250,22 @@ export default function RouteCreateScreen() {
             : undefined,
         startsOn: scheduleType === 'recurring' ? startsOnIso : undefined,
         endsOn: scheduleType === 'recurring' ? endsOnIso : undefined,
-      };
-
-      return isEditMode
-        ? updateRoute(accessToken!, editRoute.id, payload)
-        : createRoute(accessToken!, payload);
-    },
-    onSuccess: (saved) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.routes.all });
-      setCreatedRoute(saved);
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể tạo tuyến',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
-
-  const isSaving = saveRouteMutation.isPending;
-
-  const canSave =
-    routeName.trim().length > 0 &&
-    selectedCustomers.length > 0 &&
-    hasValidSchedule &&
-    !isSaving;
-
-  const handleSaveRoute = () => {
-    if (!canSave || !accessToken) return;
-    saveRouteMutation.mutate();
+      },
+      {
+        onSuccess: (saved) => {
+          setCreatedRoute(saved);
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể tạo tuyến',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   const stepSubtitle =

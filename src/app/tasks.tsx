@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -19,15 +18,13 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
-import { fetchTasks } from '@/services/tasks';
+import { useTasksInfiniteQuery, useTasksStatusCountsQuery } from '@/queries';
 import { TaskItem, TaskStatus } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';
 const TEXT_DARK = '#111827';
 const TEXT_MUTED = '#6B7280';
-const PAGE_SIZE = 20;
 
 interface StatusMeta {
   key: TaskStatus;
@@ -120,45 +117,12 @@ export default function TasksScreen() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const tasksQuery = useInfiniteQuery({
-    queryKey: [
-      ...queryKeys.tasks.list({
-        status: selectedStatuses.length > 0 ? selectedStatuses.join(',') : undefined,
-      }),
-      { search: debouncedSearch || undefined },
-    ],
-    queryFn: ({ pageParam }) =>
-      fetchTasks(accessToken!, {
-        search: debouncedSearch || undefined,
-        status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
-        limit: PAGE_SIZE,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextOffset = lastPage.meta.offset + lastPage.items.length;
-      return nextOffset < lastPage.meta.total ? nextOffset : undefined;
-    },
-    enabled: Boolean(accessToken),
+  const tasksQuery = useTasksInfiniteQuery({
+    search: debouncedSearch || undefined,
+    statuses: selectedStatuses,
   });
 
-  const statusCountsQuery = useQuery({
-    queryKey: [...queryKeys.tasks.all, 'statusCounts'],
-    queryFn: async () => {
-      const results = await Promise.all(
-        STATUS_OPTIONS.map((opt) =>
-          fetchTasks(accessToken!, { status: [opt.key], limit: 1, offset: 0 }),
-        ),
-      );
-      return {
-        todo: results[0].meta.total,
-        overdue: results[1].meta.total,
-        done: results[2].meta.total,
-        failed: results[3].meta.total,
-      };
-    },
-    enabled: Boolean(accessToken),
-  });
+  const statusCountsQuery = useTasksStatusCountsQuery();
 
   useRefreshOnFocus(tasksQuery.refetch);
   useRefreshOnFocus(statusCountsQuery.refetch);

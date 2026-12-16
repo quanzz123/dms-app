@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -21,10 +20,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
+import { useStartRouteMutation } from '@/mutations';
+import { useRoutesCountsQuery, useRoutesInfiniteQuery } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
-import { startRouteDay } from '@/services/route-days';
-import { fetchRoutes } from '@/services/routes';
 import { RouteItem, RouteScheduleType } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
@@ -32,7 +30,6 @@ const LIGHT_BLUE_BG = '#E5F1FB';
 const SCREEN_BG = '#F4F7FA';
 const TEXT_DARK = '#111827';
 const TEXT_MUTED = '#6B7280';
-const PAGE_SIZE = 20;
 
 type ScheduleFilter = 'all' | RouteScheduleType;
 
@@ -75,7 +72,6 @@ function formatScheduleText(item: RouteItem): string {
 
 export default function RoutesListScreen() {
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const accessToken = session?.accessToken;
 
@@ -91,56 +87,12 @@ export default function RoutesListScreen() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const routesQuery = useInfiniteQuery({
-    queryKey: [
-      ...queryKeys.routes.list,
-      { search: debouncedSearch || undefined, filter },
-    ],
-    queryFn: ({ pageParam }) =>
-      fetchRoutes(accessToken!, {
-        search: debouncedSearch || undefined,
-        scheduleType: filter === 'all' ? undefined : filter,
-        limit: PAGE_SIZE,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextOffset = lastPage.meta.offset + lastPage.items.length;
-      return nextOffset < lastPage.meta.total ? nextOffset : undefined;
-    },
-    enabled: Boolean(accessToken),
+  const routesQuery = useRoutesInfiniteQuery({
+    search: debouncedSearch || undefined,
+    filter,
   });
 
-  const countsQuery = useQuery({
-    queryKey: [...queryKeys.routes.list, 'counts', { search: debouncedSearch || undefined }],
-    queryFn: async () => {
-      const [allRes, recurringRes, customRes] = await Promise.all([
-        fetchRoutes(accessToken!, {
-          search: debouncedSearch || undefined,
-          limit: 1,
-          offset: 0,
-        }),
-        fetchRoutes(accessToken!, {
-          search: debouncedSearch || undefined,
-          scheduleType: 'recurring',
-          limit: 1,
-          offset: 0,
-        }),
-        fetchRoutes(accessToken!, {
-          search: debouncedSearch || undefined,
-          scheduleType: 'custom',
-          limit: 1,
-          offset: 0,
-        }),
-      ]);
-      return {
-        all: allRes.meta.total,
-        recurring: recurringRes.meta.total,
-        custom: customRes.meta.total,
-      };
-    },
-    enabled: Boolean(accessToken),
-  });
+  const countsQuery = useRoutesCountsQuery(debouncedSearch || undefined);
 
   useRefreshOnFocus(routesQuery.refetch);
   useRefreshOnFocus(countsQuery.refetch);
@@ -171,32 +123,7 @@ export default function RoutesListScreen() {
     void routesQuery.fetchNextPage();
   };
 
-  const startRouteMutation = useMutation({
-    mutationFn: (routeId: number) =>
-      startRouteDay(accessToken!, {
-        routeId,
-        mode: 'start',
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.routeDays.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.visits.all });
-      setRouteToStart(null);
-      router.navigate({
-        pathname: '/routes',
-        params: { startedToast: '1' },
-      });
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      setRouteToStart(null);
-      Alert.alert(
-        'Không thể bắt đầu tuyến',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const startRouteMutation = useStartRouteMutation();
 
   const isStartingRoute = startRouteMutation.isPending;
 
@@ -204,7 +131,25 @@ export default function RoutesListScreen() {
     if (!accessToken || !routeToStart || isStartingRoute) {
       return;
     }
-    startRouteMutation.mutate(routeToStart.id);
+    startRouteMutation.mutate(routeToStart.id, {
+      onSuccess: () => {
+        setRouteToStart(null);
+        router.navigate({
+          pathname: '/routes',
+          params: { startedToast: '1' },
+        });
+      },
+      onError: (error) => {
+        if (error instanceof UnauthorizedError) {
+          return;
+        }
+        setRouteToStart(null);
+        Alert.alert(
+          'Không thể bắt đầu tuyến',
+          error instanceof Error ? error.message : 'Vui lòng thử lại.',
+        );
+      },
+    });
   };
 
   const handleSelectFilter = (nextFilter: ScheduleFilter) => {

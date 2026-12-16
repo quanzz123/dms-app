@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -23,13 +22,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
+import { useUpdateReturnRequestMutation } from '@/mutations';
 import { ReturnRequestEditFormValues, returnRequestEditSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
-import { uploadMultipleMedia } from '@/services/media';
-import {
-  updateReturnRequest,
-} from '@/services/return-requests';
 import { LocalImageAsset, ReturnRequestItem, ReturnRequestOrder } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
@@ -60,7 +55,6 @@ function formatDateTime(iso: string | null): string {
 export default function ReturnRequestEditScreen() {
   const { data } = useLocalSearchParams<{ data?: string }>();
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const accessToken = session?.accessToken;
 
@@ -109,51 +103,7 @@ export default function ReturnRequestEditScreen() {
     initialOrders[0]?.posInvoiceId ? String(initialOrders[0].posInvoiceId) : '',
   );
 
-  const saveReturnMutation = useMutation({
-    mutationFn: async (trimmedContent: string) => {
-      const remoteIds = photos
-        .filter((p): p is Extract<EditablePhoto, { kind: 'remote' }> => p.kind === 'remote')
-        .map((p) => p.mediaId);
-
-      const localAssets = photos
-        .filter((p): p is Extract<EditablePhoto, { kind: 'local' }> => p.kind === 'local')
-        .map((p) => p.asset);
-
-      let uploadedIds: number[] = [];
-      if (localAssets.length > 0) {
-        const uploaded = await uploadMultipleMedia(
-          accessToken!,
-          localAssets,
-          'return-request',
-        );
-        uploadedIds = uploaded.map((m) => m.id);
-      }
-
-      const photoMediaIds = [...remoteIds, ...uploadedIds].slice(0, 5);
-      const posInvoiceIds = orders.map((o) => o.posInvoiceId);
-
-      return updateReturnRequest(accessToken!, initialItem!.id, {
-        content: trimmedContent,
-        photoMediaIds,
-        posInvoiceIds,
-      });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.returnRequests.all });
-      Alert.alert('Thành công', 'Đã cập nhật yêu cầu.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể cập nhật',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const saveReturnMutation = useUpdateReturnRequestMutation(initialItem?.id ?? 0);
 
   const isSaving = saveReturnMutation.isPending;
 
@@ -259,7 +209,38 @@ export default function ReturnRequestEditScreen() {
       Alert.alert('Thiếu ảnh', 'Vui lòng giữ hoặc tải lên ít nhất 1 ảnh.');
       return;
     }
-    saveReturnMutation.mutate(values.content.trim());
+    const remoteMediaIds = photos
+      .filter((p): p is Extract<EditablePhoto, { kind: 'remote' }> => p.kind === 'remote')
+      .map((p) => p.mediaId);
+
+    const localAssets = photos
+      .filter((p): p is Extract<EditablePhoto, { kind: 'local' }> => p.kind === 'local')
+      .map((p) => p.asset);
+
+    saveReturnMutation.mutate(
+      {
+        remoteMediaIds,
+        localAssets,
+        content: values.content.trim(),
+        posInvoiceIds: orders.map((o) => o.posInvoiceId),
+      },
+      {
+        onSuccess: () => {
+          Alert.alert('Thành công', 'Đã cập nhật yêu cầu.', [
+            { text: 'OK', onPress: () => router.back() },
+          ]);
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể cập nhật',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   const isEditable = initialItem.status === 'pending';

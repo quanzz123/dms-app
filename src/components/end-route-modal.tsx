@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -16,9 +15,9 @@ import {
 } from 'react-native';
 
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
+import { useEndRouteDayMutation } from '@/mutations';
+import { useSkipReasonsQuery } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
-import { endRouteDay, fetchSkipReasons } from '@/services/route-days';
 import { RouteDay } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
@@ -40,7 +39,6 @@ export function EndRouteModal({
   onSuccess,
 }: EndRouteModalProps) {
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const accessToken = session?.accessToken;
 
   const [selectedReasons, setSelectedReasons] = useState<Record<number, string>>({});
@@ -54,11 +52,7 @@ export function EndRouteModal({
   const visitedCount = routeDay.progress?.done ?? routeDay.totalStops - remainingStops.length;
   const totalStops = routeDay.progress?.total ?? routeDay.totalStops;
 
-  const skipReasonsQuery = useQuery({
-    queryKey: ['routeDays', 'skipReasons'],
-    queryFn: () => fetchSkipReasons(accessToken!),
-    enabled: Boolean(visible && accessToken),
-  });
+  const skipReasonsQuery = useSkipReasonsQuery(visible);
 
   const skipReasons = useMemo(
     () => skipReasonsQuery.data ?? [],
@@ -82,40 +76,38 @@ export function EndRouteModal({
     return missing;
   }, [notesByStop, remainingStops, selectedReasons, skipReasons]);
 
-  const endRouteMutation = useMutation({
-    mutationFn: () =>
-      endRouteDay(accessToken!, {
-        reasons: remainingStops.map((stop) => ({
-          stopId: stop.id,
-          reasonCode: selectedReasons[stop.id],
-          note: (notesByStop[stop.id] ?? '').trim() || undefined,
-        })),
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.routeDays.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.visits.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.overview.all });
-      onClose();
-      onSuccess();
-      Alert.alert('Thành công', 'Đã kết thúc tuyến hôm nay.');
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể kết thúc tuyến',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const endRouteMutation = useEndRouteDayMutation();
 
   const isSubmitting = endRouteMutation.isPending;
   const canSubmit = missingCount === 0 && !isSubmitting;
 
   const handleConfirmEnd = () => {
     if (!accessToken || !canSubmit) return;
-    endRouteMutation.mutate();
+    endRouteMutation.mutate(
+      {
+        reasons: remainingStops.map((stop) => ({
+          stopId: stop.id,
+          reasonCode: selectedReasons[stop.id],
+          note: (notesByStop[stop.id] ?? '').trim() || undefined,
+        })),
+      },
+      {
+        onSuccess: () => {
+          onClose();
+          onSuccess();
+          Alert.alert('Thành công', 'Đã kết thúc tuyến hôm nay.');
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể kết thúc tuyến',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   return (

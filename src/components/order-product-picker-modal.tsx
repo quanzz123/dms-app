@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -16,11 +15,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
 import {
-  fetchCustomerRecentOrderProducts,
-  fetchProducts,
-} from '@/services/products';
+  useCustomerRecentOrderProductsInfiniteQuery,
+  useProductsInfiniteQuery,
+} from '@/queries';
 import { ProductItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
@@ -76,40 +74,17 @@ export function OrderProductPickerModal({
     return () => clearTimeout(timer);
   }, [searchText]);
 
-  const productsQuery = useInfiniteQuery({
-    queryKey: [
-      ...queryKeys.products.list({ search: debouncedSearch || undefined }),
-      { priceBookId: priceBookId ?? null },
-    ],
-    queryFn: ({ pageParam }) =>
-      fetchProducts(accessToken!, {
-        search: debouncedSearch || undefined,
-        priceBookId,
-        limit: 30,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextOffset = lastPage.meta.offset + lastPage.items.length;
-      return nextOffset < lastPage.meta.total ? nextOffset : undefined;
-    },
-    enabled: Boolean(visible && activeTab === 'all' && accessToken),
+  const productsQuery = useProductsInfiniteQuery({
+    search: debouncedSearch || undefined,
+    priceBookId,
+    limit: 30,
+    enabled: Boolean(visible && activeTab === 'all'),
   });
 
-  const recentProductsQuery = useInfiniteQuery({
-    queryKey: ['customers', posCustomerId ?? null, 'recentOrderProducts'],
-    queryFn: ({ pageParam }) =>
-      fetchCustomerRecentOrderProducts(accessToken!, posCustomerId!, {
-        limit: 20,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextOffset = lastPage.meta.offset + lastPage.items.length;
-      return nextOffset < lastPage.meta.total ? nextOffset : undefined;
-    },
-    enabled: Boolean(visible && activeTab === 'recent' && accessToken && posCustomerId),
-  });
+  const recentProductsQuery = useCustomerRecentOrderProductsInfiniteQuery(
+    posCustomerId,
+    Boolean(visible && activeTab === 'recent'),
+  );
 
   const products = useMemo(() => {
     const all = productsQuery.data?.pages.flatMap((page) => page.items) ?? [];

@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useState } from 'react';
@@ -18,10 +17,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
-import { fetchOverview } from '@/services/overview';
-import { fetchReturnRequests } from '@/services/return-requests';
-import { fetchTasks } from '@/services/tasks';
+import {
+  useOverviewQuery,
+  usePendingReturnRequestsCountQuery,
+  usePendingTasksCountQuery,
+} from '@/queries';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';
@@ -42,28 +42,15 @@ export default function ProfileScreen() {
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
 
-  const overviewQuery = useQuery({
-    queryKey: [...queryKeys.overview.all, 'month', currentYear, currentMonth],
-    queryFn: () =>
-      fetchOverview(accessToken!, {
-        period: 'month',
-        year: currentYear,
-        month: currentMonth,
-      }),
-    enabled: Boolean(accessToken),
+  const overviewQuery = useOverviewQuery({
+    period: 'month',
+    year: currentYear,
+    month: currentMonth,
   });
 
-  const tasksQuery = useQuery({
-    queryKey: queryKeys.tasks.list({ status: 'todo,overdue' }),
-    queryFn: () => fetchTasks(accessToken!, { status: ['todo', 'overdue'], limit: 1, offset: 0 }),
-    enabled: Boolean(accessToken),
-  });
+  const tasksQuery = usePendingTasksCountQuery();
 
-  const returnRequestsQuery = useQuery({
-    queryKey: queryKeys.returnRequests.list({ status: 'pending' }),
-    queryFn: () => fetchReturnRequests(accessToken!, { status: 'pending', limit: 1, offset: 0 }),
-    enabled: Boolean(accessToken),
-  });
+  const returnRequestsQuery = usePendingReturnRequestsCountQuery();
 
   useRefreshOnFocus(overviewQuery.refetch);
   useRefreshOnFocus(tasksQuery.refetch);

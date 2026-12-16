@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -19,8 +18,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
-import { fetchCustomers } from '@/services/customers';
+import { useCustomersInfiniteQuery } from '@/queries';
 import { CustomerItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
@@ -28,7 +26,6 @@ const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';
 const TEXT_DARK = '#111827';
 const TEXT_MUTED = '#6B7280';
-const PAGE_SIZE = 20;
 
 function getInitials(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -57,20 +54,8 @@ export default function CustomersScreen() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const customersQuery = useInfiniteQuery({
-    queryKey: queryKeys.customers.list({ search: debouncedSearch || undefined }),
-    queryFn: ({ pageParam }) =>
-      fetchCustomers(accessToken!, {
-        search: debouncedSearch || undefined,
-        limit: PAGE_SIZE,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextOffset = lastPage.meta.offset + lastPage.items.length;
-      return nextOffset < lastPage.meta.total ? nextOffset : undefined;
-    },
-    enabled: Boolean(accessToken),
+  const customersQuery = useCustomersInfiniteQuery({
+    search: debouncedSearch || undefined,
   });
 
   useRefreshOnFocus(customersQuery.refetch);

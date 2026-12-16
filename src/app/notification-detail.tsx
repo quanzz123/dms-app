@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -19,11 +18,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
-import {
-  fetchNotificationDetail,
-  markNotificationRead,
-} from '@/services/notifications';
+import { useNotificationDetailQuery } from '@/queries';
 import { NotificationDetail } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
@@ -77,29 +72,13 @@ function getHeaderIcon(item: NotificationDetail): {
 export default function NotificationDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const accessToken = session?.accessToken;
-  const numericId = id ? Number(id) : NaN;
 
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const detailQuery = useQuery({
-    queryKey: queryKeys.notifications.detail(numericId),
-    queryFn: async () => {
-      const data = await fetchNotificationDetail(accessToken!, id!);
-      if (!data.isRead) {
-        markNotificationRead(accessToken!, data.id)
-          .then(() => {
-            void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
-          })
-          .catch(() => {});
-      }
-      return data;
-    },
-    enabled: Boolean(accessToken && id),
-  });
+  const detailQuery = useNotificationDetailQuery(id);
 
   const detail = detailQuery.data ?? null;
   const isLoading = detailQuery.isPending && Boolean(accessToken && id);

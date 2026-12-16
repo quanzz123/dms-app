@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useMemo, useState } from 'react';
@@ -19,20 +19,19 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { queryKeys } from '@/lib/query-keys';
-import { UnauthorizedError } from '@/services/auth';
+import { useMarkAllNotificationsReadMutation } from '@/mutations';
 import {
-  fetchNotifications,
-  fetchNotificationUnreadCount,
-  markAllNotificationsRead,
-  markNotificationRead,
-} from '@/services/notifications';
+  useNotificationsInfiniteQuery,
+  useNotificationUnreadCountQuery,
+} from '@/queries';
+import { UnauthorizedError } from '@/services/auth';
+import { markNotificationRead } from '@/services/notifications';
 import { NotificationCategory, NotificationItem } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';
 const TEXT_DARK = '#111827';
 const TEXT_MUTED = '#6B7280';
-const PAGE_SIZE = 20;
 
 function formatNotificationTime(iso: string): string {
   const date = new Date(iso);
@@ -101,27 +100,8 @@ export default function NotificationsScreen() {
 
   const [activeCategory, setActiveCategory] = useState<NotificationCategory>('system');
 
-  const notificationsQuery = useInfiniteQuery({
-    queryKey: queryKeys.notifications.list({ filter: activeCategory }),
-    queryFn: ({ pageParam }) =>
-      fetchNotifications(accessToken!, {
-        category: activeCategory,
-        limit: PAGE_SIZE,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextOffset = lastPage.meta.offset + lastPage.items.length;
-      return nextOffset < lastPage.meta.total ? nextOffset : undefined;
-    },
-    enabled: Boolean(accessToken),
-  });
-
-  const unreadCountsQuery = useQuery({
-    queryKey: queryKeys.notifications.unreadCount,
-    queryFn: () => fetchNotificationUnreadCount(accessToken!),
-    enabled: Boolean(accessToken),
-  });
+  const notificationsQuery = useNotificationsInfiniteQuery(activeCategory);
+  const unreadCountsQuery = useNotificationUnreadCountQuery();
 
   useRefreshOnFocus(notificationsQuery.refetch);
   useRefreshOnFocus(unreadCountsQuery.refetch);
@@ -156,23 +136,7 @@ export default function NotificationsScreen() {
     void notificationsQuery.fetchNextPage();
   };
 
-  const readAllMutation = useMutation({
-    mutationFn: () => markAllNotificationsRead(accessToken!, activeCategory),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Lỗi',
-        error instanceof Error
-          ? error.message
-          : 'Không thể đánh dấu đã đọc tất cả.',
-      );
-    },
-  });
+  const readAllMutation = useMarkAllNotificationsReadMutation();
 
   const isMarkingAll = readAllMutation.isPending;
 
@@ -180,7 +144,19 @@ export default function NotificationsScreen() {
     if (!accessToken || isMarkingAll) {
       return;
     }
-    readAllMutation.mutate();
+    readAllMutation.mutate(activeCategory, {
+      onError: (error) => {
+        if (error instanceof UnauthorizedError) {
+          return;
+        }
+        Alert.alert(
+          'Lỗi',
+          error instanceof Error
+            ? error.message
+            : 'Không thể đánh dấu đã đọc tất cả.',
+        );
+      },
+    });
   };
 
   const handleNotificationPress = (item: NotificationItem) => {

@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -20,8 +19,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
-import { fetchProducts } from '@/services/products';
+import { useProductsInfiniteQuery } from '@/queries';
 import { ProductItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
@@ -29,7 +27,6 @@ const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';
 const TEXT_DARK = '#111827';
 const TEXT_MUTED = '#6B7280';
-const PAGE_SIZE = 20;
 
 export default function ProductsScreen() {
   const { session } = useAuth();
@@ -52,25 +49,10 @@ export default function ProductsScreen() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const productsQuery = useInfiniteQuery({
-    queryKey: [
-      ...queryKeys.products.list({ search: debouncedSearch || undefined }),
-      { isDiscount, isBestSell },
-    ],
-    queryFn: ({ pageParam }) =>
-      fetchProducts(accessToken!, {
-        search: debouncedSearch || undefined,
-        isDiscount: isDiscount || undefined,
-        isBestSell: isBestSell || undefined,
-        limit: PAGE_SIZE,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextOffset = lastPage.meta.offset + lastPage.items.length;
-      return nextOffset < lastPage.meta.total ? nextOffset : undefined;
-    },
-    enabled: Boolean(accessToken),
+  const productsQuery = useProductsInfiniteQuery({
+    search: debouncedSearch || undefined,
+    isDiscount,
+    isBestSell,
   });
 
   const items = useMemo(

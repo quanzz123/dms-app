@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -23,15 +22,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
-import { UnauthorizedError } from '@/services/auth';
-import { fetchCustomerNotes } from '@/services/customers';
-import { uploadMultipleMedia } from '@/services/media';
+import { useCheckInVisitMutation } from '@/mutations';
 import {
-  checkInVisit,
-  fetchVisitExceptionReasons,
-  fetchVisitSettings,
-} from '@/services/visits';
+  useCustomerNotesPreviewQuery,
+  useVisitExceptionReasonsQuery,
+  useVisitSettingsQuery,
+} from '@/queries';
+import { UnauthorizedError } from '@/services/auth';
 import { LocalImageAsset, RouteDayStop, VisitSettings } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
@@ -72,7 +69,6 @@ export default function CheckInScreen() {
     totalStops?: string;
   }>();
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const accessToken = session?.accessToken;
 
@@ -100,23 +96,13 @@ export default function CheckInScreen() {
   const [note, setNote] = useState('');
   const clientIdRef = useRef<string>(Crypto.randomUUID());
 
-  const visitSettingsQuery = useQuery({
-    queryKey: ['visits', 'settings'],
-    queryFn: () => fetchVisitSettings(accessToken!),
-    enabled: Boolean(accessToken),
-  });
-
-  const exceptionReasonsQuery = useQuery({
-    queryKey: ['visits', 'exceptionReasons'],
-    queryFn: () => fetchVisitExceptionReasons(accessToken!),
-    enabled: Boolean(accessToken),
-  });
-
-  const customerNotesCountQuery = useQuery({
-    queryKey: [...queryKeys.customers.notes(stop?.posCustomerId ?? 0), 'count'],
-    queryFn: () => fetchCustomerNotes(accessToken!, stop!.posCustomerId, { limit: 1 }),
-    enabled: Boolean(accessToken && stop?.posCustomerId),
-  });
+  const visitSettingsQuery = useVisitSettingsQuery();
+  const exceptionReasonsQuery = useVisitExceptionReasonsQuery();
+  const customerNotesCountQuery = useCustomerNotesPreviewQuery(
+    stop?.posCustomerId,
+    1,
+    'count',
+  );
 
   const visitSettings = visitSettingsQuery.data ?? null;
   const exceptionReasons = exceptionReasonsQuery.data ?? [];
@@ -310,55 +296,7 @@ export default function CheckInScreen() {
     coords.accuracy > maxAccuracyM;
   const selectedReason =
     exceptionReasons.find((r) => r.code === selectedReasonCode) ?? null;
-  const checkInMutation = useMutation({
-    mutationFn: async () => {
-      const uploaded = await uploadMultipleMedia(accessToken!, photos, 'checkin');
-      const photoMediaIds = uploaded.map((m) => m.id);
-
-      const clientGpsStatus = !stop!.customer?.location
-        ? undefined
-        : isLowAccuracy
-          ? 'weak_gps'
-          : isOutsideRadius
-            ? 'outside'
-            : 'inside';
-
-      const trimmedNote = note.trim();
-
-      return checkInVisit(accessToken!, {
-        latitude: coords!.latitude,
-        longitude: coords!.longitude,
-        accuracyM: Math.round((coords!.accuracy ?? 0) * 10) / 10,
-        clientId: clientIdRef.current,
-        stopId: stop!.id,
-        capturedAt: new Date().toISOString(),
-        isMockLocation: coords!.isMockLocation,
-        clientGpsStatus,
-        exceptionReasonCode:
-          isOutsideRadius && selectedReasonCode ? selectedReasonCode : undefined,
-        exceptionNote:
-          isOutsideRadius && selectedReason?.requiresNote && trimmedNote
-            ? trimmedNote
-            : undefined,
-        note: trimmedNote || undefined,
-        photoMediaIds,
-      });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.routeDays.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.visits.all });
-      router.replace('/check-out');
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể Check-in',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const checkInMutation = useCheckInVisitMutation();
 
   const isSubmitting = checkInMutation.isPending;
 
@@ -375,7 +313,53 @@ export default function CheckInScreen() {
 
   const handleCheckInPress = () => {
     if (!canCheckIn || !accessToken || !coords || !stop) return;
-    checkInMutation.mutate();
+
+    const clientGpsStatus = !stop.customer?.location
+      ? undefined
+      : isLowAccuracy
+        ? 'weak_gps'
+        : isOutsideRadius
+          ? 'outside'
+          : 'inside';
+
+    const trimmedNote = note.trim();
+
+    checkInMutation.mutate(
+      {
+        payload: {
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracyM: Math.round((coords.accuracy ?? 0) * 10) / 10,
+          clientId: clientIdRef.current,
+          stopId: stop.id,
+          capturedAt: new Date().toISOString(),
+          isMockLocation: coords.isMockLocation,
+          clientGpsStatus,
+          exceptionReasonCode:
+            isOutsideRadius && selectedReasonCode ? selectedReasonCode : undefined,
+          exceptionNote:
+            isOutsideRadius && selectedReason?.requiresNote && trimmedNote
+              ? trimmedNote
+              : undefined,
+          note: trimmedNote || undefined,
+        },
+        photos,
+      },
+      {
+        onSuccess: () => {
+          router.replace('/check-out');
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể Check-in',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
   const customerName = stop?.customer?.fullName ?? 'Khách hàng';
   const pointText = stop

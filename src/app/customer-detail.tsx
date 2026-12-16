@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useState } from 'react';
@@ -22,10 +22,10 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { queryKeys } from '@/lib/query-keys';
 import {
-  fetchCustomerDetail,
-  fetchCustomerNotes,
-  fetchCustomerOverdueDebt,
-} from '@/services/customers';
+  useCustomerDetailQuery,
+  useCustomerNotesPreviewQuery,
+  useCustomerOverdueDebtQuery,
+} from '@/queries';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';
@@ -47,23 +47,9 @@ export default function CustomerDetailScreen() {
 
   const currentMonth = new Date().getMonth() + 1;
 
-  const detailQuery = useQuery({
-    queryKey: queryKeys.customers.detail(numericCustomerId),
-    queryFn: () => fetchCustomerDetail(accessToken!, posCustomerId!),
-    enabled: Boolean(accessToken && posCustomerId),
-  });
-
-  const overdueDebtQuery = useQuery({
-    queryKey: [...queryKeys.customers.detail(numericCustomerId), 'overdueDebt'],
-    queryFn: () => fetchCustomerOverdueDebt(accessToken!, posCustomerId!),
-    enabled: Boolean(accessToken && posCustomerId),
-  });
-
-  const notesQuery = useQuery({
-    queryKey: [...queryKeys.customers.notes(numericCustomerId), 'preview'],
-    queryFn: () => fetchCustomerNotes(accessToken!, posCustomerId!, { limit: 3, offset: 0 }),
-    enabled: Boolean(accessToken && posCustomerId),
-  });
+  const detailQuery = useCustomerDetailQuery(posCustomerId);
+  const overdueDebtQuery = useCustomerOverdueDebtQuery(posCustomerId);
+  const notesQuery = useCustomerNotesPreviewQuery(posCustomerId, 3, 'preview');
 
   useRefreshOnFocus(detailQuery.refetch);
   useRefreshOnFocus(overdueDebtQuery.refetch);

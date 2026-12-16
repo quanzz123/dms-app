@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import React, { useEffect, useRef } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -19,10 +18,9 @@ import {
 } from 'react-native';
 
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
+import { useCreateCustomerNoteMutation } from '@/mutations';
 import { CustomerNoteFormValues, customerNoteSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
-import { createCustomerNote } from '@/services/customers';
 import { CustomerNote } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
@@ -46,7 +44,6 @@ export function AddCustomerNoteModal({
   onSuccess,
 }: AddCustomerNoteModalProps) {
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const accessToken = session?.accessToken;
 
   const clientIdRef = useRef<string>(Crypto.randomUUID());
@@ -73,38 +70,36 @@ export function AddCustomerNoteModal({
     }
   }, [visible]);
 
-  const createNoteMutation = useMutation({
-    mutationFn: (values: CustomerNoteFormValues) =>
-      createCustomerNote(accessToken!, posCustomerId, {
-        clientId: clientIdRef.current,
-        content: values.content.trim(),
-        pin: values.pin,
-      }),
-    onSuccess: (created) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.customers.notes(Number(posCustomerId)),
-      });
-      reset({ content: '', pin: true });
-      onClose();
-      onSuccess?.(created);
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể lưu ghi chú',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const createNoteMutation = useCreateCustomerNoteMutation(posCustomerId);
 
   const isSubmitting = createNoteMutation.isPending;
   const canSave = isValid && !isSubmitting;
 
   const onSubmit = (values: CustomerNoteFormValues) => {
     if (!accessToken || isSubmitting) return;
-    createNoteMutation.mutate(values);
+    createNoteMutation.mutate(
+      {
+        clientId: clientIdRef.current,
+        content: values.content.trim(),
+        pin: values.pin,
+      },
+      {
+        onSuccess: (created) => {
+          reset({ content: '', pin: true });
+          onClose();
+          onSuccess?.(created);
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể lưu ghi chú',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   return (

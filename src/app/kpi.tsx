@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useState } from 'react';
@@ -16,8 +15,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
-import { fetchOverview } from '@/services/overview';
+import { useOverviewQuery } from '@/queries';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';
@@ -59,22 +57,11 @@ export default function KpiScreen() {
 
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const kpiQuery = useQuery({
-    queryKey: [
-      ...queryKeys.overview.all,
-      period,
-      selectedYear,
-      period === 'month' ? selectedMonth : null,
-      period === 'quarter' ? selectedQuarter : null,
-    ],
-    queryFn: () =>
-      fetchOverview(accessToken!, {
-        period,
-        year: selectedYear,
-        month: period === 'month' ? selectedMonth : undefined,
-        quarter: period === 'quarter' ? selectedQuarter : undefined,
-      }),
-    enabled: Boolean(accessToken),
+  const kpiQuery = useOverviewQuery({
+    period,
+    year: selectedYear,
+    month: period === 'month' ? selectedMonth : undefined,
+    quarter: period === 'quarter' ? selectedQuarter : undefined,
   });
 
   const overview = kpiQuery.data ?? null;

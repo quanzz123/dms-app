@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -24,15 +23,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
+import { useCreateReturnRequestMutation } from '@/mutations';
+import { useVisitDetailQuery } from '@/queries';
 import {
   ReturnRequestCreateFormValues,
   returnRequestCreateSchema,
 } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
-import { uploadMultipleMedia } from '@/services/media';
-import { createReturnRequest } from '@/services/return-requests';
-import { fetchVisitById } from '@/services/visits';
 import { LocalImageAsset, VisitOrderItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
@@ -58,7 +55,6 @@ export default function ReturnRequestCreateScreen() {
     visitId?: string;
   }>();
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const accessToken = session?.accessToken;
 
@@ -91,11 +87,7 @@ export default function ReturnRequestCreateScreen() {
   const parsedVisitId = visitId ? Number(visitId) : NaN;
   const hasValidVisitId = Number.isInteger(parsedVisitId) && parsedVisitId > 0;
 
-  const visitOrdersQuery = useQuery({
-    queryKey: queryKeys.visits.detail(parsedVisitId),
-    queryFn: () => fetchVisitById(accessToken!, parsedVisitId),
-    enabled: Boolean(accessToken && hasValidVisitId),
-  });
+  const visitOrdersQuery = useVisitDetailQuery(parsedVisitId);
 
   const visitOrders = useMemo(
     () => visitOrdersQuery.data?.orders ?? [],
@@ -211,44 +203,7 @@ export default function ReturnRequestCreateScreen() {
     setOrderModalVisible(false);
   };
 
-  const createReturnMutation = useMutation({
-    mutationFn: async (values: ReturnRequestCreateFormValues) => {
-      const uploaded = await uploadMultipleMedia(accessToken!, photos, 'return-request');
-      const photoMediaIds = uploaded.map((item) => item.id);
-
-      const hasVisit = Number.isInteger(parsedVisitId) && parsedVisitId > 0;
-      return createReturnRequest(accessToken!, {
-        clientId: clientIdRef.current,
-        type: values.type,
-        posCustomerId: parsedCustomerId,
-        source: hasVisit ? 'visit' : 'customer_detail',
-        visitId: hasVisit ? parsedVisitId : undefined,
-        content: values.content.trim(),
-        photoMediaIds,
-        posInvoiceId:
-          selectedOrders.length === 1 ? selectedOrders[0].posInvoiceId : undefined,
-        posInvoiceIds:
-          selectedOrders.length > 1
-            ? selectedOrders.slice(0, 20).map((o) => o.posInvoiceId)
-            : undefined,
-      });
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.returnRequests.all });
-      Alert.alert('Thành công', 'Đã gửi yêu cầu trả hàng / bảo hành.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể gửi yêu cầu',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const createReturnMutation = useCreateReturnRequestMutation();
 
   const isSubmitting = createReturnMutation.isPending;
 
@@ -262,7 +217,42 @@ export default function ReturnRequestCreateScreen() {
 
   const onSubmit = (values: ReturnRequestCreateFormValues) => {
     if (!accessToken || !canSubmit) return;
-    createReturnMutation.mutate(values);
+    const hasVisit = Number.isInteger(parsedVisitId) && parsedVisitId > 0;
+    createReturnMutation.mutate(
+      {
+        payload: {
+          clientId: clientIdRef.current,
+          type: values.type,
+          posCustomerId: parsedCustomerId,
+          source: hasVisit ? 'visit' : 'customer_detail',
+          visitId: hasVisit ? parsedVisitId : undefined,
+          content: values.content.trim(),
+          posInvoiceId:
+            selectedOrders.length === 1 ? selectedOrders[0].posInvoiceId : undefined,
+          posInvoiceIds:
+            selectedOrders.length > 1
+              ? selectedOrders.slice(0, 20).map((o) => o.posInvoiceId)
+              : undefined,
+        },
+        photos,
+      },
+      {
+        onSuccess: () => {
+          Alert.alert('Thành công', 'Đã gửi yêu cầu trả hàng / bảo hành.', [
+            { text: 'OK', onPress: () => router.back() },
+          ]);
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể gửi yêu cầu',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   const subtitle = [

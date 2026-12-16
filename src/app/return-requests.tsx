@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -19,10 +18,10 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
 import {
-  fetchReturnRequests,
-} from '@/services/return-requests';
+  useReturnRequestsCountsQuery,
+  useReturnRequestsInfiniteQuery,
+} from '@/queries';
 import {
   ReturnRequestItem,
   ReturnRequestStatus,
@@ -33,7 +32,6 @@ const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';
 const TEXT_DARK = '#111827';
 const TEXT_MUTED = '#6B7280';
-const PAGE_SIZE = 20;
 
 interface StatusMeta {
   key: ReturnRequestStatus;
@@ -113,60 +111,13 @@ export default function ReturnRequestsScreen() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const requestsQuery = useInfiniteQuery({
-    queryKey: [
-      ...queryKeys.returnRequests.list({
-        status: selectedStatus ?? undefined,
-        search: debouncedSearch || undefined,
-      }),
-      { type: activeType },
-    ],
-    queryFn: ({ pageParam }) =>
-      fetchReturnRequests(accessToken!, {
-        type: activeType,
-        status: selectedStatus ?? undefined,
-        search: debouncedSearch || undefined,
-        limit: PAGE_SIZE,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextOffset = lastPage.meta.offset + lastPage.items.length;
-      return nextOffset < lastPage.meta.total ? nextOffset : undefined;
-    },
-    enabled: Boolean(accessToken),
+  const requestsQuery = useReturnRequestsInfiniteQuery({
+    type: activeType,
+    status: selectedStatus,
+    search: debouncedSearch || undefined,
   });
 
-  const countsQuery = useQuery({
-    queryKey: [...queryKeys.returnRequests.all, 'counts', { activeType }],
-    queryFn: async () => {
-      const [returnRes, warrantyRes, ...statusResults] = await Promise.all([
-        fetchReturnRequests(accessToken!, { type: 'return', limit: 1, offset: 0 }),
-        fetchReturnRequests(accessToken!, { type: 'warranty', limit: 1, offset: 0 }),
-        ...STATUS_OPTIONS.map((opt) =>
-          fetchReturnRequests(accessToken!, {
-            type: activeType,
-            status: opt.key,
-            limit: 1,
-            offset: 0,
-          }),
-        ),
-      ]);
-
-      return {
-        typeCounts: {
-          return: returnRes.meta.total,
-          warranty: warrantyRes.meta.total,
-        },
-        statusCounts: {
-          pending: statusResults[0].meta.total,
-          processed: statusResults[1].meta.total,
-          rejected: statusResults[2].meta.total,
-        },
-      };
-    },
-    enabled: Boolean(accessToken),
-  });
+  const countsQuery = useReturnRequestsCountsQuery(activeType);
 
   useRefreshOnFocus(requestsQuery.refetch);
   useRefreshOnFocus(countsQuery.refetch);

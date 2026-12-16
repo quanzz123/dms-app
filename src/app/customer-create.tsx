@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -26,16 +25,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BirthDateModal } from '@/components/birth-date-modal';
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
+import { useCreateCustomerMutation } from '@/mutations';
+import { useLocationPickerQuery } from '@/queries';
 import { CustomerCreateFormValues, customerCreateSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
-import { createCustomer } from '@/services/customers';
-import {
-  fetchDistricts,
-  fetchProvinces,
-  fetchWards,
-} from '@/services/locations';
-import { uploadMultipleMedia } from '@/services/media';
 import { DistrictItem, LocalImageAsset, LocationItem, WardItem } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
@@ -57,7 +50,6 @@ function toIsoDate(ddmmyyyy: string): string | undefined {
 
 export default function CustomerCreateScreen() {
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const accessToken = session?.accessToken;
 
@@ -113,25 +105,11 @@ export default function CustomerCreateScreen() {
       (locationModalLevel === 'district' && Boolean(province)) ||
       (locationModalLevel === 'ward' && Boolean(district)));
 
-  const locationQuery = useQuery({
-    queryKey: [
-      'locations',
-      locationModalLevel,
-      province?.id ?? null,
-      district?.id ?? null,
-      debouncedLocationSearch,
-    ],
-    queryFn: async (): Promise<(LocationItem | DistrictItem | WardItem)[]> => {
-      const search = debouncedLocationSearch || undefined;
-      if (locationModalLevel === 'province') {
-        return fetchProvinces(accessToken!, search);
-      }
-      if (locationModalLevel === 'district') {
-        return fetchDistricts(accessToken!, province!.id, search);
-      }
-      return fetchWards(accessToken!, district!.id, search);
-    },
-    enabled: locationQueryEnabled,
+  const locationQuery = useLocationPickerQuery({
+    level: locationModalLevel,
+    provinceId: province?.id,
+    districtId: district?.id,
+    search: debouncedLocationSearch,
   });
 
   const locationItems = locationQuery.data ?? [];
@@ -216,46 +194,7 @@ export default function CustomerCreateScreen() {
     setLocationModalLevel(level);
   };
 
-  const createCustomerMutation = useMutation({
-    mutationFn: async (values: CustomerCreateFormValues) => {
-      let avatarUrl: string | undefined;
-      if (avatarAsset) {
-        const uploaded = await uploadMultipleMedia(accessToken!, [avatarAsset], 'general');
-        avatarUrl = uploaded[0]?.secureUrl;
-      }
-
-      return createCustomer(accessToken!, {
-        clientId: clientIdRef.current,
-        fullName: values.fullName.trim(),
-        phoneNumber: values.phoneNumber.replace(/\s+/g, ''),
-        address: values.address.trim(),
-        province: province?.name,
-        district: district?.name,
-        ward: ward?.name,
-        dateOfBirth: toIsoDate(values.birthDate),
-        gender: values.gender === 'male' ? 'MALE' : 'FEMALE',
-        customerType: values.customerType === 'individual' ? 'INDIVIDUAL' : 'COMPANY',
-        taxCode: values.taxCode?.trim() || undefined,
-        description: values.note?.trim() || undefined,
-        avatar: avatarUrl,
-      });
-    },
-    onSuccess: (created) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all });
-      Alert.alert('Thành công', `Đã tạo khách hàng ${created.fullName} (${created.code}).`, [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể tạo khách hàng',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const createCustomerMutation = useCreateCustomerMutation();
 
   const isSubmitting = createCustomerMutation.isPending;
 
@@ -265,7 +204,43 @@ export default function CustomerCreateScreen() {
     if (!accessToken || isSubmitting) {
       return;
     }
-    createCustomerMutation.mutate(values);
+    createCustomerMutation.mutate(
+      {
+        payload: {
+          clientId: clientIdRef.current,
+          fullName: values.fullName.trim(),
+          phoneNumber: values.phoneNumber.replace(/\s+/g, ''),
+          address: values.address.trim(),
+          province: province?.name,
+          district: district?.name,
+          ward: ward?.name,
+          dateOfBirth: toIsoDate(values.birthDate),
+          gender: values.gender === 'male' ? 'MALE' : 'FEMALE',
+          customerType: values.customerType === 'individual' ? 'INDIVIDUAL' : 'COMPANY',
+          taxCode: values.taxCode?.trim() || undefined,
+          description: values.note?.trim() || undefined,
+        },
+        avatarAsset,
+      },
+      {
+        onSuccess: (created) => {
+          Alert.alert(
+            'Thành công',
+            `Đã tạo khách hàng ${created.fullName} (${created.code}).`,
+            [{ text: 'OK', onPress: () => router.back() }],
+          );
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể tạo khách hàng',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   return (

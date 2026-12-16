@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useState } from 'react';
@@ -19,10 +18,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
+import { useDeleteRouteMutation, useStartRouteMutation } from '@/mutations';
+import { useRouteDetailQuery } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
-import { startRouteDay } from '@/services/route-days';
-import { deleteRoute, fetchRouteDetail } from '@/services/routes';
 import { RouteDetail } from '@/types';
 import { formatVnd } from '@/utils/format';
 
@@ -75,20 +73,14 @@ function formatRouteScheduleShort(route: RouteDetail): string {
 export default function RouteDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const accessToken = session?.accessToken;
-  const numericId = id ? Number(id) : NaN;
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [startConfirmVisible, setStartConfirmVisible] = useState(false);
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
 
-  const routeQuery = useQuery({
-    queryKey: queryKeys.routes.detail(numericId),
-    queryFn: () => fetchRouteDetail(accessToken!, id!),
-    enabled: Boolean(accessToken && id),
-  });
+  const routeQuery = useRouteDetailQuery(id);
 
   useRefreshOnFocus(routeQuery.refetch);
 
@@ -114,51 +106,8 @@ export default function RouteDetailScreen() {
     }
   }, [accessToken, id, routeQuery]);
 
-  const startRouteMutation = useMutation({
-    mutationFn: (routeId: number) =>
-      startRouteDay(accessToken!, {
-        routeId,
-        mode: 'start',
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.routeDays.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.visits.all });
-      setStartConfirmVisible(false);
-      router.navigate({
-        pathname: '/routes',
-        params: { startedToast: '1' },
-      });
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      setStartConfirmVisible(false);
-      Alert.alert(
-        'Không thể bắt đầu tuyến',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
-
-  const deleteRouteMutation = useMutation({
-    mutationFn: (routeId: number) => deleteRoute(accessToken!, routeId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.routes.all });
-      setDeleteConfirmVisible(false);
-      router.back();
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      setDeleteConfirmVisible(false);
-      Alert.alert(
-        'Không thể xoá tuyến',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const startRouteMutation = useStartRouteMutation();
+  const deleteRouteMutation = useDeleteRouteMutation();
 
   const isStarting = startRouteMutation.isPending;
   const isDeleting = deleteRouteMutation.isPending;
@@ -167,14 +116,47 @@ export default function RouteDetailScreen() {
     if (!accessToken || !route || isStarting) {
       return;
     }
-    startRouteMutation.mutate(route.id);
+    startRouteMutation.mutate(route.id, {
+      onSuccess: () => {
+        setStartConfirmVisible(false);
+        router.navigate({
+          pathname: '/routes',
+          params: { startedToast: '1' },
+        });
+      },
+      onError: (error) => {
+        if (error instanceof UnauthorizedError) {
+          return;
+        }
+        setStartConfirmVisible(false);
+        Alert.alert(
+          'Không thể bắt đầu tuyến',
+          error instanceof Error ? error.message : 'Vui lòng thử lại.',
+        );
+      },
+    });
   };
 
   const handleDeleteRoute = () => {
     if (!accessToken || !route || isDeleting) {
       return;
     }
-    deleteRouteMutation.mutate(route.id);
+    deleteRouteMutation.mutate(route.id, {
+      onSuccess: () => {
+        setDeleteConfirmVisible(false);
+        router.back();
+      },
+      onError: (error) => {
+        if (error instanceof UnauthorizedError) {
+          return;
+        }
+        setDeleteConfirmVisible(false);
+        Alert.alert(
+          'Không thể xoá tuyến',
+          error instanceof Error ? error.message : 'Vui lòng thử lại.',
+        );
+      },
+    });
   };
 
   return (
