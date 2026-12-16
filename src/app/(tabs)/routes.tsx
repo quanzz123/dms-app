@@ -21,12 +21,9 @@ import { EndRouteModal } from '@/components/end-route-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { queryKeys } from '@/lib/query-keys';
-import {
-  fetchTodayRouteDay,
-  RouteDayStop,
-  RouteDayStopStatus,
-} from '@/services/route-days';
+import { fetchTodayRouteDay } from '@/services/route-days';
 import { fetchCurrentVisit } from '@/services/visits';
+import { RouteDayStop, RouteDayStopStatus } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const LIGHT_BLUE_BG = '#E5F1FB';

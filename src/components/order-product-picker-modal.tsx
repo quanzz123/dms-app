@@ -20,8 +20,8 @@ import { queryKeys } from '@/lib/query-keys';
 import {
   fetchCustomerRecentOrderProducts,
   fetchProducts,
-  ProductItem,
 } from '@/services/products';
+import { ProductItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';

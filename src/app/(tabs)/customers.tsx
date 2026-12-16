@@ -20,7 +20,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { queryKeys } from '@/lib/query-keys';
-import { CustomerItem, fetchCustomers } from '@/services/customers';
+import { fetchCustomers } from '@/services/customers';
+import { CustomerItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';

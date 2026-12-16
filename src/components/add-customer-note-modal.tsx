@@ -22,7 +22,8 @@ import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
 import { CustomerNoteFormValues, customerNoteSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
-import { createCustomerNote, CustomerNote } from '@/services/customers';
+import { createCustomerNote } from '@/services/customers';
+import { CustomerNote } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';

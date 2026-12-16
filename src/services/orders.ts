@@ -1,55 +1,6 @@
 import { ENV } from '@/constants/env';
 import { UnauthorizedError } from '@/services/auth';
-
-export interface CreateOrderItemPayload {
-  posProductId: number;
-  posVariantId?: number;
-  quantity: number;
-  price: number;
-  productName?: string;
-  variantName?: string;
-  unit?: string;
-  discountType?: 'FIXED' | 'PERCENT';
-  discount?: number;
-  note?: string;
-  originalPrice?: number;
-}
-
-export interface CreateOrderPayload {
-  posCustomerId: number;
-  posBranchId?: number;
-  items: CreateOrderItemPayload[];
-  visitId?: number;
-  clientId: string;
-  note?: string;
-  priceBookId?: number;
-  saleChannel?: string;
-  discountType?: 'FIXED' | 'PERCENT';
-  totalDiscount?: number;
-}
-
-export interface CreatedOrderData {
-  id?: number;
-  code?: string;
-  posInvoiceId?: number;
-  posInvoiceCode?: string;
-  total?: number;
-}
-
-interface ApiErrorObject {
-  code?: string;
-  message?: string;
-  detail?: {
-    reason?: string;
-  };
-}
-
-interface ApiResponse<T> {
-  success?: boolean;
-  data?: T;
-  message?: string | string[];
-  error?: string | ApiErrorObject;
-}
+import { ApiResponse, CreatedOrderData, CreateOrderPayload } from '@/types';
 
 function extractErrorMessage<T>(payload: ApiResponse<T> | null, fallback: string): string {
   if (!payload) {

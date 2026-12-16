@@ -31,14 +31,12 @@ import { CustomerCreateFormValues, customerCreateSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
 import { createCustomer } from '@/services/customers';
 import {
-  DistrictItem,
   fetchDistricts,
   fetchProvinces,
   fetchWards,
-  LocationItem,
-  WardItem,
 } from '@/services/locations';
-import { LocalImageAsset, uploadMultipleMedia } from '@/services/media';
+import { uploadMultipleMedia } from '@/services/media';
+import { DistrictItem, LocalImageAsset, LocationItem, WardItem } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';

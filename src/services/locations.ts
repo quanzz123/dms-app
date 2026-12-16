@@ -1,35 +1,12 @@
 import { ENV } from '@/constants/env';
 import { UnauthorizedError } from '@/services/auth';
-
-export interface LocationItem {
-  id: number;
-  name: string;
-  code: number;
-}
-
-export interface DistrictItem extends LocationItem {
-  provinceId: number;
-}
-
-export interface WardItem extends LocationItem {
-  districtId: number;
-}
-
-interface LocationListData {
-  items: LocationItem[];
-  meta?: {
-    total: number;
-    limit: number;
-    offset: number;
-  };
-}
-
-interface ApiResponse<T> {
-  success?: boolean;
-  data?: T;
-  message?: string | string[];
-  error?: string;
-}
+import {
+  ApiResponse,
+  DistrictItem,
+  LocationItem,
+  LocationListData,
+  WardItem,
+} from '@/types';
 
 function extractErrorMessage<T>(payload: ApiResponse<T> | null, fallback: string): string {
   if (!payload) {

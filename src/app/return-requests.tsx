@@ -22,10 +22,12 @@ import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { queryKeys } from '@/lib/query-keys';
 import {
   fetchReturnRequests,
+} from '@/services/return-requests';
+import {
   ReturnRequestItem,
   ReturnRequestStatus,
   ReturnRequestType,
-} from '@/services/return-requests';
+} from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';

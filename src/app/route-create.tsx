@@ -22,15 +22,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
 import { UnauthorizedError } from '@/services/auth';
-import { CustomerItem, fetchCustomers } from '@/services/customers';
+import { fetchCustomers } from '@/services/customers';
 import {
   createRoute,
+  updateRoute,
+} from '@/services/routes';
+import {
+  CustomerItem,
   RouteDetail,
   RouteItem,
   RouteRecurrence,
   RouteScheduleType,
-  updateRoute,
-} from '@/services/routes';
+} from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const LIGHT_BLUE_BG = '#E5F1FB';

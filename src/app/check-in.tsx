@@ -26,14 +26,13 @@ import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
 import { UnauthorizedError } from '@/services/auth';
 import { fetchCustomerNotes } from '@/services/customers';
-import { LocalImageAsset, uploadMultipleMedia } from '@/services/media';
-import { RouteDayStop } from '@/services/route-days';
+import { uploadMultipleMedia } from '@/services/media';
 import {
   checkInVisit,
   fetchVisitExceptionReasons,
   fetchVisitSettings,
-  VisitSettings,
 } from '@/services/visits';
+import { LocalImageAsset, RouteDayStop, VisitSettings } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';

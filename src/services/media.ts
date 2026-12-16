@@ -3,42 +3,13 @@ import { Platform } from 'react-native';
 
 import { ENV } from '@/constants/env';
 import { UnauthorizedError } from '@/services/auth';
-
-export type MediaPurpose =
-  | 'task'
-  | 'checkin'
-  | 'checkout'
-  | 'return-request'
-  | 'delivery'
-  | 'general';
-
-export interface LocalImageAsset {
-  uri: string;
-  fileName?: string | null;
-  mimeType?: string | null;
-  width?: number;
-  height?: number;
-}
-
-export interface UploadedMediaItem {
-  id: number;
-  fileName: string;
-  mimeType: string;
-  fileSize: number;
-  extension: string;
-  secureUrl: string;
-}
-
-interface UploadMultipleData {
-  items?: UploadedMediaItem[];
-}
-
-interface ApiResponse<T> {
-  success?: boolean;
-  data?: T;
-  message?: string | string[];
-  error?: string;
-}
+import {
+  ApiResponse,
+  LocalImageAsset,
+  MediaPurpose,
+  UploadedMediaItem,
+  UploadMultipleData,
+} from '@/types';
 
 function extractErrorMessage<T>(payload: ApiResponse<T> | null, fallback: string): string {
   if (!payload) {

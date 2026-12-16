@@ -25,13 +25,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
 import { UnauthorizedError } from '@/services/auth';
-import { LocalImageAsset, uploadMultipleMedia } from '@/services/media';
+import { uploadMultipleMedia } from '@/services/media';
 import {
   completeTask,
   explainTask,
   fetchTaskDetail,
-  TaskStatus,
 } from '@/services/tasks';
+import { LocalImageAsset, TaskStatus } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';

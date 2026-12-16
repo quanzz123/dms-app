@@ -24,7 +24,8 @@ import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { queryKeys } from '@/lib/query-keys';
 import { UnauthorizedError } from '@/services/auth';
 import { startRouteDay } from '@/services/route-days';
-import { fetchRoutes, RouteItem, RouteScheduleType } from '@/services/routes';
+import { fetchRoutes } from '@/services/routes';
+import { RouteItem, RouteScheduleType } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const LIGHT_BLUE_BG = '#E5F1FB';

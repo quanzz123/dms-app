@@ -26,12 +26,11 @@ import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
 import { ReturnRequestEditFormValues, returnRequestEditSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
-import { LocalImageAsset, uploadMultipleMedia } from '@/services/media';
+import { uploadMultipleMedia } from '@/services/media';
 import {
-  ReturnRequestItem,
-  ReturnRequestOrder,
   updateReturnRequest,
 } from '@/services/return-requests';
+import { LocalImageAsset, ReturnRequestItem, ReturnRequestOrder } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';

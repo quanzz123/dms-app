@@ -18,11 +18,8 @@ import {
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
 import { UnauthorizedError } from '@/services/auth';
-import {
-  endRouteDay,
-  fetchSkipReasons,
-  RouteDay,
-} from '@/services/route-days';
+import { endRouteDay, fetchSkipReasons } from '@/services/route-days';
+import { RouteDay } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';

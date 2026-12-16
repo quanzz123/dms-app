@@ -1,40 +1,5 @@
 import { ENV } from '@/constants/env';
-
-export type AppRole = 'sale' | 'driver';
-
-export interface LoginPayload {
-  email: string;
-  password: string;
-}
-
-export interface AuthSession {
-  accessToken: string;
-  role: AppRole;
-}
-
-export interface UserProfile {
-  id: number;
-  posUserId: number | null;
-  role: AppRole | string;
-  fullName: string;
-  phoneNumber: string | null;
-  email: string;
-  status: string;
-  lastLoginAt: string | null;
-  hasPassword: boolean;
-  metadata: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
-  deletedAt: string | null;
-  version: number;
-}
-
-interface ApiResponse<T> {
-  success?: boolean;
-  data?: T;
-  message?: string | string[];
-  error?: string;
-}
+import { ApiResponse, AuthSession, LoginPayload, UserProfile } from '@/types';
 
 export class UnauthorizedError extends Error {
   constructor(message = 'Phiên đăng nhập đã hết hạn.') {

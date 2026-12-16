@@ -22,7 +22,8 @@ import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { queryKeys } from '@/lib/query-keys';
 import { UnauthorizedError } from '@/services/auth';
 import { startRouteDay } from '@/services/route-days';
-import { deleteRoute, fetchRouteDetail, RouteDetail } from '@/services/routes';
+import { deleteRoute, fetchRouteDetail } from '@/services/routes';
+import { RouteDetail } from '@/types';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';

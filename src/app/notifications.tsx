@@ -25,9 +25,8 @@ import {
   fetchNotificationUnreadCount,
   markAllNotificationsRead,
   markNotificationRead,
-  NotificationCategory,
-  NotificationItem,
 } from '@/services/notifications';
+import { NotificationCategory, NotificationItem } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';

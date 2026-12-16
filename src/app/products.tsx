@@ -21,7 +21,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
-import { fetchProducts, ProductItem } from '@/services/products';
+import { fetchProducts } from '@/services/products';
+import { ProductItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';

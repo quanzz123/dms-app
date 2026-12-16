@@ -3,13 +3,12 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { queryClient, setUnauthorizedHandler } from '@/lib/query-client';
 import { useOrderDraftStore } from '@/stores';
 import {
-  AuthSession,
   fetchCurrentUser,
   loginApp,
   logoutApp,
   UnauthorizedError,
-  UserProfile,
 } from '@/services/auth';
+import { AuthSession, UserProfile } from '@/types';
 import { clearAuthSession, loadAuthSession, saveAuthSession } from '@/utils/storage';
 
 interface AuthContextValue {

@@ -23,8 +23,8 @@ import { queryKeys } from '@/lib/query-keys';
 import {
   fetchNotificationDetail,
   markNotificationRead,
-  NotificationDetail,
 } from '@/services/notifications';
+import { NotificationDetail } from '@/types';
 
 const BRAND_BLUE = '#0068B7';
 const SCREEN_BG = '#F4F7FA';

@@ -27,11 +27,8 @@ import { UnauthorizedError } from '@/services/auth';
 import { useOrderDraftStore } from '@/stores';
 import { fetchCustomerDetail } from '@/services/customers';
 import { createOrder } from '@/services/orders';
-import {
-  fetchPriceBooks,
-  PriceBookItem,
-  ProductItem,
-} from '@/services/products';
+import { fetchPriceBooks } from '@/services/products';
+import { PriceBookItem, ProductItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';

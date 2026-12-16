@@ -30,9 +30,10 @@ import {
   returnRequestCreateSchema,
 } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
-import { LocalImageAsset, uploadMultipleMedia } from '@/services/media';
+import { uploadMultipleMedia } from '@/services/media';
 import { createReturnRequest } from '@/services/return-requests';
-import { fetchVisitById, VisitOrderItem } from '@/services/visits';
+import { fetchVisitById } from '@/services/visits';
+import { LocalImageAsset, VisitOrderItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';

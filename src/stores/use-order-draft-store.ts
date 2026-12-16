@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { PriceBookItem, ProductItem } from '@/services/products';
+import { PriceBookItem, ProductItem } from '@/types';
 
 export interface OrderDraftLine {
   product: ProductItem;
