@@ -13,6 +13,7 @@ export function useCreateOrderMutation() {
   return useMutation({
     mutationFn: (payload: CreateOrderPayload) => createOrder(accessToken!, payload),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.overview.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.routeDays.all });

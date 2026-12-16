@@ -223,7 +223,7 @@ export default function ProfileScreen() {
 
           <Pressable
             style={({ pressed }) => [styles.menuRow, pressed && styles.rowPressed]}
-            onPress={() => handleComingSoon('Phiếu trả hàng')}>
+            onPress={() => router.push('/return-orders')}>
             <View style={styles.menuLeft}>
               <View style={[styles.menuIconBox, { backgroundColor: BRAND_BLUE }]}>
                 <Ionicons name="receipt" size={17} color="#FFFFFF" />

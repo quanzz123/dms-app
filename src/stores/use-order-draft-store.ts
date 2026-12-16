@@ -8,6 +8,10 @@ export interface OrderDraftLine {
 }
 
 export interface OrderDraft {
+  customerId: string;
+  customerName?: string;
+  customerCode?: string;
+  debt?: number;
   items: OrderDraftLine[];
   priceBook: PriceBookItem | null;
   updatedAt: number;
@@ -17,7 +21,13 @@ interface OrderDraftState {
   draftsByCustomer: Record<string, OrderDraft>;
   saveDraft: (
     customerId: string,
-    draft: { items: OrderDraftLine[]; priceBook: PriceBookItem | null },
+    draft: {
+      customerName?: string;
+      customerCode?: string;
+      debt?: number;
+      items: OrderDraftLine[];
+      priceBook: PriceBookItem | null;
+    },
   ) => void;
   clearDraft: (customerId: string) => void;
   clearAllDrafts: () => void;
@@ -34,6 +44,10 @@ export const useOrderDraftStore = create<OrderDraftState>((set) => ({
       draftsByCustomer: {
         ...state.draftsByCustomer,
         [customerId]: {
+          customerId,
+          customerName: draft.customerName,
+          customerCode: draft.customerCode,
+          debt: draft.debt,
           items: draft.items,
           priceBook: draft.priceBook,
           updatedAt: Date.now(),

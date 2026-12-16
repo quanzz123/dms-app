@@ -2,16 +2,20 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Linking,
   Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,10 +26,14 @@ import {
 } from '@/components/order-product-picker-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { useCreateOrderMutation } from '@/mutations';
-import { useCustomerDetailQuery, usePriceBooksQuery } from '@/queries';
+import {
+  useCustomerDetailQuery,
+  useCustomersInfiniteQuery,
+  usePriceBooksQuery,
+} from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
-import { useOrderDraftStore } from '@/stores';
-import { PriceBookItem, ProductItem } from '@/types';
+import { useAppUiStore, useOrderDraftStore } from '@/stores';
+import { CustomerItem, PriceBookItem, ProductItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
 const BRAND_BLUE = '#0068B7';
@@ -50,7 +58,21 @@ export default function OrderCreateScreen() {
   const { session } = useAuth();
   const router = useRouter();
   const accessToken = session?.accessToken;
-  const draftKey = posCustomerId ?? 'default';
+  const [pickedCustomer, setPickedCustomer] = useState<CustomerItem | null>(null);
+  const [customerPickerVisible, setCustomerPickerVisible] = useState(false);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [debouncedCustomerSearch, setDebouncedCustomerSearch] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedCustomerSearch(customerSearch.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [customerSearch]);
+
+  const effectiveCustomerId =
+    posCustomerId ?? (pickedCustomer ? String(pickedCustomer.posCustomerId) : undefined);
+  const draftKey = effectiveCustomerId ?? 'default';
 
   const savedDraft = useOrderDraftStore((state) => state.draftsByCustomer[draftKey]);
   const saveDraft = useOrderDraftStore((state) => state.saveDraft);
@@ -64,9 +86,19 @@ export default function OrderCreateScreen() {
   const clientIdRef = useRef<string>(Crypto.randomUUID());
 
   const [productModalVisible, setProductModalVisible] = useState(false);
+  const [submitModalVisible, setSubmitModalVisible] = useState(false);
+  const [orderNote, setOrderNote] = useState('');
 
-  const customerQuery = useCustomerDetailQuery(posCustomerId);
-  const priceBooksQuery = usePriceBooksQuery(posCustomerId);
+  const customerQuery = useCustomerDetailQuery(effectiveCustomerId);
+  const priceBooksQuery = usePriceBooksQuery(effectiveCustomerId);
+  const customersPickerQuery = useCustomersInfiniteQuery({
+    search: debouncedCustomerSearch || undefined,
+  });
+
+  const pickerCustomers = useMemo(
+    () => customersPickerQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [customersPickerQuery.data],
+  );
 
   const customer = customerQuery.data ?? null;
   const priceBooks = priceBooksQuery.data?.items ?? [];
@@ -76,16 +108,24 @@ export default function OrderCreateScreen() {
 
   const handleOpenPriceBookModal = () => {
     setPriceBookModalVisible(true);
-    if (!accessToken || !posCustomerId || priceBooks.length > 0) return;
+    if (!accessToken || !effectiveCustomerId || priceBooks.length > 0) return;
     void priceBooksQuery.refetch();
   };
 
   const displayCustomerName =
-    customer?.fullName ?? customerName?.trim() ?? 'Khách hàng';
+    customer?.fullName ??
+    pickedCustomer?.fullName ??
+    customerName?.trim() ??
+    'Chọn khách hàng';
   const displayCustomerCode =
-    customer?.code ?? customerCode?.trim() ?? '—';
+    customer?.code ??
+    pickedCustomer?.code ??
+    customerCode?.trim() ??
+    'Bấm để chọn khách';
   const displayDebt =
-    customer?.debt ?? (debt !== undefined && !Number.isNaN(Number(debt)) ? Number(debt) : 0);
+    customer?.debt ??
+    pickedCustomer?.debt ??
+    (debt !== undefined && !Number.isNaN(Number(debt)) ? Number(debt) : 0);
 
   const totalQuantity = useMemo(
     () => cart.reduce((sum, line) => sum + line.quantity, 0),
@@ -135,19 +175,32 @@ export default function OrderCreateScreen() {
     }
     if (mode === 'draft') {
       saveDraft(draftKey, {
+        customerName: displayCustomerName,
+        customerCode: displayCustomerCode,
+        debt: displayDebt,
         items: cart,
         priceBook: selectedPriceBook,
       });
-      Alert.alert(
-        'Lưu tạm đơn hàng',
-        'Đã lưu tạm giỏ hàng trên thiết bị.',
-      );
+      router.replace({
+        pathname: '/orders',
+        params: { tab: 'draft' },
+      });
       return;
     }
 
-    const parsedCustomerId = posCustomerId ? Number(posCustomerId) : NaN;
+    const parsedCustomerId = effectiveCustomerId ? Number(effectiveCustomerId) : NaN;
     if (!accessToken || !Number.isInteger(parsedCustomerId) || parsedCustomerId <= 0) {
-      Alert.alert('Thiếu thông tin', 'Không xác định được khách hàng để đặt hàng.');
+      Alert.alert('Chưa chọn khách hàng', 'Vui lòng chọn khách hàng trước khi đặt hàng.');
+      setCustomerPickerVisible(true);
+      return;
+    }
+
+    setSubmitModalVisible(true);
+  };
+
+  const handleConfirmSendOrder = () => {
+    const parsedCustomerId = effectiveCustomerId ? Number(effectiveCustomerId) : NaN;
+    if (!accessToken || !Number.isInteger(parsedCustomerId) || parsedCustomerId <= 0) {
       return;
     }
 
@@ -161,6 +214,7 @@ export default function OrderCreateScreen() {
             ? parsedVisitId
             : undefined,
         clientId: clientIdRef.current,
+        note: orderNote.trim() || undefined,
         priceBookId: selectedPriceBook?.id,
         saleChannel: 'DIRECT',
         discountType: 'FIXED',
@@ -182,12 +236,29 @@ export default function OrderCreateScreen() {
       {
         onSuccess: (created) => {
           clearDraft(draftKey);
+          setSubmitModalVisible(false);
           const orderLabel = created.posInvoiceCode ?? created.code ?? '';
-          Alert.alert(
-            'Đặt hàng thành công',
-            orderLabel ? `Đã tạo đơn ${orderLabel}.` : 'Đã tạo đơn hàng thành công.',
-            [{ text: 'OK', onPress: () => router.back() }],
-          );
+          useAppUiStore
+            .getState()
+            .showGlobalToast(
+              orderLabel ? `Đã tạo đơn ${orderLabel}` : 'Đặt hàng thành công',
+            );
+
+          if (created.posInvoiceId) {
+            router.replace({
+              pathname: '/order-detail',
+              params: {
+                posInvoiceId: String(created.posInvoiceId),
+                code: orderLabel || undefined,
+                status: 'draft',
+              },
+            });
+          } else {
+            router.replace({
+              pathname: '/orders',
+              params: { tab: 'system' },
+            });
+          }
         },
         onError: (error) => {
           if (error instanceof UnauthorizedError) {
@@ -246,6 +317,8 @@ export default function OrderCreateScreen() {
                   pathname: '/customer-detail',
                   params: { posCustomerId: String(posCustomerId) },
                 });
+              } else {
+                setCustomerPickerVisible(true);
               }
             }}>
             <View style={[styles.iconBox, { backgroundColor: BRAND_BLUE }]}>
@@ -395,12 +468,161 @@ export default function OrderCreateScreen() {
           visible={productModalVisible}
           priceBookName={priceBookName}
           priceBookId={selectedPriceBook?.id}
-          posCustomerId={posCustomerId}
+          posCustomerId={effectiveCustomerId}
           initialSelected={cart}
           onClose={() => setProductModalVisible(false)}
           onConfirm={handleConfirmProducts}
         />
       )}
+
+      {/* Full-Screen Customer Picker Modal */}
+      <Modal
+        visible={customerPickerVisible}
+        animationType="slide"
+        onRequestClose={() => setCustomerPickerVisible(false)}>
+        <View style={styles.pickerRoot}>
+          <SafeAreaView edges={['top']} style={styles.pickerSafeTop}>
+            {__DEV__ && (
+              <View style={styles.stagingBadge}>
+                <Text style={styles.stagingText}>STAGING</Text>
+              </View>
+            )}
+
+            <View style={styles.pickerHeaderRow}>
+              <Pressable
+                style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+                onPress={() => setCustomerPickerVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Đóng">
+                <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+              </Pressable>
+
+              <Text style={styles.pickerHeaderTitle}>Chọn khách hàng</Text>
+
+              <Pressable
+                style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+                onPress={() => {
+                  setCustomerPickerVisible(false);
+                  router.push('/customer-create');
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Thêm khách hàng mới">
+                <Ionicons name="add" size={22} color={BRAND_BLUE} />
+              </Pressable>
+            </View>
+
+            <View style={styles.customerSearchPill}>
+              <Ionicons name="search-outline" size={19} color="#9CA3AF" />
+              <TextInput
+                style={styles.customerSearchInput}
+                placeholder="Tìm tên, mã, số điện thoại"
+                placeholderTextColor="#9CA3AF"
+                value={customerSearch}
+                onChangeText={setCustomerSearch}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="search"
+              />
+              {customerSearch.length > 0 && (
+                <Pressable onPress={() => setCustomerSearch('')} hitSlop={8}>
+                  <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+                </Pressable>
+              )}
+            </View>
+          </SafeAreaView>
+
+          {customersPickerQuery.isPending ? (
+            <View style={styles.modalLoadingBox}>
+              <ActivityIndicator size="large" color={BRAND_BLUE} />
+            </View>
+          ) : (
+            <FlatList
+              data={pickerCustomers}
+              keyExtractor={(item) => String(item.posCustomerId)}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.customerPickList}
+              onEndReached={() => {
+                if (
+                  !customersPickerQuery.isFetchingNextPage &&
+                  customersPickerQuery.hasNextPage
+                ) {
+                  void customersPickerQuery.fetchNextPage();
+                }
+              }}
+              onEndReachedThreshold={0.4}
+              renderItem={({ item }) => (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.customerPickCard,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={() => {
+                    setPickedCustomer(item);
+                    setSelectedPriceBook(null);
+                    setCustomerPickerVisible(false);
+                    setCustomerSearch('');
+                  }}>
+                  <View style={styles.customerPickBody}>
+                    <Text style={styles.customerPickName} numberOfLines={1}>
+                      {item.fullName}
+                    </Text>
+
+                    <View style={styles.customerPickCodeRow}>
+                      <Text style={styles.customerPickCode}>{item.code}</Text>
+                      {item.debt > 0 && (
+                        <View style={styles.customerDebtBadge}>
+                          <Text style={styles.customerDebtText}>
+                            Nợ: {formatVnd(item.debt)}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+
+                    {item.phoneNumber ? (
+                      <Text style={styles.customerPickPhone}>
+                        {item.phoneNumber}
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  {item.phoneNumber ? (
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.customerCallBtn,
+                        pressed && styles.pressed,
+                      ]}
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        void Linking.openURL(`tel:${item.phoneNumber}`);
+                      }}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Gọi ${item.fullName}`}>
+                      <Ionicons name="call-outline" size={18} color={BRAND_BLUE} />
+                    </Pressable>
+                  ) : null}
+                </Pressable>
+              )}
+              ListEmptyComponent={
+                <View style={styles.modalLoadingBox}>
+                  <Ionicons name="people-outline" size={36} color="#9CA3AF" />
+                  <Text style={styles.customerEmptyText}>
+                    Không tìm thấy khách hàng.
+                  </Text>
+                </View>
+              }
+              ListFooterComponent={
+                customersPickerQuery.isFetchingNextPage ? (
+                  <View style={styles.modalLoadingBox}>
+                    <ActivityIndicator color={BRAND_BLUE} />
+                  </View>
+                ) : undefined
+              }
+            />
+          )}
+        </View>
+      </Modal>
 
       {/* Bottom sheet chọn bảng giá */}
       <Modal
@@ -477,6 +699,93 @@ export default function OrderCreateScreen() {
             )}
           </View>
         </View>
+      </Modal>
+
+      {/* Confirm Order Bottom Sheet Modal */}
+      <Modal
+        visible={submitModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (!isSubmitting) setSubmitModalVisible(false);
+        }}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => {
+              if (!isSubmitting) setSubmitModalVisible(false);
+            }}
+          />
+          <View style={styles.modalSheet}>
+            <View style={styles.modalGrabber} />
+            <View style={styles.modalHeader}>
+              <View style={styles.headerSpacer} />
+              <Text style={styles.modalTitle}>Đặt hàng</Text>
+              <Pressable
+                style={styles.modalCloseBtn}
+                onPress={() => {
+                  if (!isSubmitting) setSubmitModalVisible(false);
+                }}
+                hitSlop={8}>
+                <Ionicons name="close" size={18} color={BRAND_BLUE} />
+              </Pressable>
+            </View>
+
+            <View style={styles.submitSummaryCard}>
+              <View style={styles.submitSummaryRow}>
+                <Text style={styles.submitSummaryLabel}>Khách hàng</Text>
+                <Text style={styles.submitSummaryValue} numberOfLines={1}>
+                  {displayCustomerName}
+                </Text>
+              </View>
+
+              <View style={styles.submitSummaryRow}>
+                <Text style={styles.submitSummaryLabel}>Bảng giá</Text>
+                <Text style={styles.submitSummaryValue} numberOfLines={1}>
+                  {priceBookName}
+                </Text>
+              </View>
+
+              <View style={styles.submitSummaryRow}>
+                <Text style={styles.submitSummaryLabel}>Tổng tiền</Text>
+                <Text style={styles.submitSummaryTotal}>
+                  {formatVnd(totalAmount)} · {cart.length} mặt hàng
+                </Text>
+              </View>
+            </View>
+
+            <Text style={styles.submitNoteLabel}>Ghi chú đơn hàng</Text>
+            <TextInput
+              style={styles.submitNoteInput}
+              placeholder="Ví dụ: giao buổi sáng"
+              placeholderTextColor="#9CA3AF"
+              value={orderNote}
+              onChangeText={setOrderNote}
+              maxLength={500}
+              multiline
+              textAlignVertical="top"
+              editable={!isSubmitting}
+            />
+            <Text style={styles.submitNoteCounter}>{orderNote.length}/500</Text>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.sendOrderBtn,
+                isSubmitting && styles.sendOrderBtnDisabled,
+                pressed && !isSubmitting && styles.pressed,
+              ]}
+              disabled={isSubmitting}
+              onPress={handleConfirmSendOrder}>
+              {isSubmitting ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.sendOrderText}>Gửi đơn</Text>
+              )}
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -887,5 +1196,178 @@ const styles = StyleSheet.create({
   inactiveTag: {
     fontSize: 12,
     color: TEXT_MUTED,
+  },
+  pickerRoot: {
+    flex: 1,
+    backgroundColor: SCREEN_BG,
+  },
+  pickerSafeTop: {
+    backgroundColor: SCREEN_BG,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  pickerHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  pickerHeaderTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: TEXT_DARK,
+  },
+  customerSearchPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    height: 46,
+    paddingHorizontal: 14,
+    gap: 8,
+    ...cardShadow,
+  },
+  customerSearchInput: {
+    flex: 1,
+    fontSize: 15,
+    color: TEXT_DARK,
+    paddingVertical: 8,
+  },
+  customerPickList: {
+    paddingHorizontal: 16,
+    paddingBottom: 28,
+    gap: 10,
+  },
+  customerPickCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    ...cardShadow,
+  },
+  customerPickBody: {
+    flex: 1,
+    gap: 4,
+  },
+  customerPickName: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: TEXT_DARK,
+  },
+  customerPickCodeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  customerPickCode: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: TEXT_DARK,
+  },
+  customerDebtBadge: {
+    backgroundColor: '#FEE2E2',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  customerDebtText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#DC2626',
+  },
+  customerPickPhone: {
+    fontSize: 13,
+    color: TEXT_MUTED,
+  },
+  customerCallBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#E5F1FB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  customerEmptyText: {
+    fontSize: 14,
+    color: TEXT_MUTED,
+    marginTop: 8,
+  },
+  modalLoadingBox: {
+    paddingVertical: 36,
+    alignItems: 'center',
+  },
+  submitSummaryCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
+    marginBottom: 16,
+    ...cardShadow,
+  },
+  submitSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  submitSummaryLabel: {
+    fontSize: 15,
+    color: TEXT_MUTED,
+  },
+  submitSummaryValue: {
+    flex: 1,
+    textAlign: 'right',
+    fontSize: 15,
+    fontWeight: '700',
+    color: TEXT_DARK,
+  },
+  submitSummaryTotal: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: BRAND_BLUE,
+  },
+  submitNoteLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: TEXT_MUTED,
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  submitNoteInput: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    minHeight: 100,
+    padding: 14,
+    fontSize: 15,
+    color: TEXT_DARK,
+    ...cardShadow,
+  },
+  submitNoteCounter: {
+    fontSize: 12,
+    color: '#9CA3AF',
+    textAlign: 'right',
+    marginTop: 6,
+    marginBottom: 14,
+  },
+  sendOrderBtn: {
+    height: 50,
+    borderRadius: 999,
+    backgroundColor: BRAND_BLUE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendOrderBtnDisabled: {
+    opacity: 0.7,
+  },
+  sendOrderText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });

@@ -21,13 +21,18 @@ type PickerMode = 'day' | 'month' | 'year';
 interface BirthDateModalProps {
   visible: boolean;
   value: string; // DD/MM/YYYY
+  title?: string;
+  defaultToToday?: boolean;
   onClose: () => void;
   onConfirm: (formattedDate: string) => void;
 }
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
-function parseInitialDate(value: string): { day: number; month: number; year: number } {
+function parseInitialDate(
+  value: string,
+  defaultToToday = false,
+): { day: number; month: number; year: number } {
   const parts = value.split('/');
   if (parts.length === 3) {
     const d = Number(parts[0]);
@@ -43,6 +48,14 @@ function parseInitialDate(value: string): { day: number; month: number; year: nu
     ) {
       return { day: d, month: m, year: y };
     }
+  }
+  if (defaultToToday) {
+    const now = new Date();
+    return {
+      day: now.getDate(),
+      month: now.getMonth() + 1,
+      year: now.getFullYear(),
+    };
   }
   return { day: 1, month: 12, year: 1996 };
 }
@@ -63,10 +76,15 @@ function getFirstWeekdayOffset(year: number, month: number): number {
 export function BirthDateModal({
   visible,
   value,
+  title = 'Chọn ngày sinh',
+  defaultToToday = false,
   onClose,
   onConfirm,
 }: BirthDateModalProps) {
-  const initial = useMemo(() => parseInitialDate(value), [value]);
+  const initial = useMemo(
+    () => parseInitialDate(value, defaultToToday),
+    [defaultToToday, value],
+  );
   const [selectedDay, setSelectedDay] = useState(initial.day);
   const [selectedMonth, setSelectedMonth] = useState(initial.month);
   const [selectedYear, setSelectedYear] = useState(initial.year);
@@ -112,7 +130,7 @@ export function BirthDateModal({
 
           <View style={styles.header}>
             <View style={styles.headerSpacer} />
-            <Text style={styles.title}>Chọn ngày sinh</Text>
+            <Text style={styles.title}>{title}</Text>
             <Pressable
               style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
               onPress={onClose}
