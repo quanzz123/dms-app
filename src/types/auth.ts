@@ -5,6 +5,15 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface ChangePasswordResult {
+  accessToken: string;
+}
+
 export interface AuthSession {
   accessToken: string;
   role: AppRole;

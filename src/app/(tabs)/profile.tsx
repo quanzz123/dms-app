@@ -237,7 +237,7 @@ export default function ProfileScreen() {
 
           <Pressable
             style={({ pressed }) => [styles.menuRow, pressed && styles.rowPressed]}
-            onPress={() => handleComingSoon('Đổi mật khẩu')}>
+            onPress={() => router.push('/change-password')}>
             <View style={styles.menuLeft}>
               <View style={[styles.menuIconBox, { backgroundColor: '#94A3B8' }]}>
                 <Ionicons name="lock-closed" size={17} color="#FFFFFF" />

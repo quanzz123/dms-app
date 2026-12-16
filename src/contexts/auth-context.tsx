@@ -19,6 +19,7 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<AuthSession>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<UserProfile | null>;
+  updateAccessToken: (accessToken: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -137,6 +138,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [session]);
 
+  const updateAccessToken = useCallback(
+    async (accessToken: string) => {
+      if (!session) return;
+      const nextSession: AuthSession = {
+        ...session,
+        accessToken,
+      };
+      await saveAuthSession(nextSession);
+      setSession(nextSession);
+    },
+    [session],
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -147,6 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signIn,
         signOut,
         refreshUser,
+        updateAccessToken,
       }}>
       {children}
     </AuthContext.Provider>

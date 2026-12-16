@@ -51,6 +51,7 @@ function RootNavigator() {
         <Stack.Screen name="check-out" />
         <Stack.Screen name="order-create" />
         <Stack.Screen name="order-detail" />
+        <Stack.Screen name="change-password" />
       </Stack.Protected>
       <Stack.Protected guard={!isAuthenticated}>
         <Stack.Screen name="login" />
