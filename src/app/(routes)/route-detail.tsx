@@ -16,18 +16,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { useDeleteRouteMutation, useStartRouteMutation } from '@/mutations';
 import { useRouteDetailQuery } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
 import { RouteDetail } from '@/types';
-import { formatVnd } from '@/utils/format';
+import { formatDateVi, formatVnd } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 const WEEKDAY_LABELS: Record<number, string> = {
   1: 'T2',
@@ -39,13 +36,6 @@ const WEEKDAY_LABELS: Record<number, string> = {
   7: 'CN',
   0: 'CN',
 };
-
-function formatDateVi(iso: string | null): string {
-  if (!iso) return '';
-  const parts = iso.split('-');
-  if (parts.length !== 3) return iso;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
-}
 
 function formatRouteScheduleShort(route: RouteDetail): string {
   if (route.scheduleType === 'custom') {
@@ -175,7 +165,7 @@ export default function RouteDetailScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle} numberOfLines={1}>
@@ -208,7 +198,7 @@ export default function RouteDetailScreen() {
 
       {isLoading && !route ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={BRAND_BLUE} />
+          <ActivityIndicator size="large" color={AppColors.brandBlue} />
           <Text style={styles.stateText}>Đang tải chi tiết tuyến...</Text>
         </View>
       ) : errorMessage && !route ? (
@@ -231,7 +221,7 @@ export default function RouteDetailScreen() {
                   setIsRefreshing(true);
                   loadDetail();
                 }}
-                tintColor={BRAND_BLUE}
+                tintColor={AppColors.brandBlue}
               />
             }
             showsVerticalScrollIndicator={false}>
@@ -482,10 +472,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -525,12 +515,12 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     textAlign: 'center',
   },
   headerSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   editHeaderBtn: {
@@ -540,7 +530,7 @@ const styles = StyleSheet.create({
   editHeaderText: {
     fontSize: 16,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   headerSpacer: {
     width: 40,
@@ -567,7 +557,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 11,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -578,11 +568,11 @@ const styles = StyleSheet.create({
   scheduleTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   scheduleSub: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   deleteCardBtn: {
     backgroundColor: '#FFFFFF',
@@ -656,7 +646,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stopBadgeText: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -680,27 +670,27 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   stopDebt: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   stopMeta: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   stopAddress: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     lineHeight: 18,
   },
   bottomBar: {
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   primaryBtn: {
     flexDirection: 'row',
@@ -709,7 +699,7 @@ const styles = StyleSheet.create({
     gap: 8,
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   primaryBtnText: {
     fontSize: 16,
@@ -725,7 +715,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   errorText: {
     fontSize: 14,
@@ -733,7 +723,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -780,7 +770,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
@@ -794,13 +784,13 @@ const styles = StyleSheet.create({
   dialogTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     textAlign: 'center',
     marginBottom: 8,
   },
   dialogSubtitle: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 22,
@@ -821,13 +811,13 @@ const styles = StyleSheet.create({
   cancelBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   startBtn: {
     flex: 1,
     height: 46,
     borderRadius: 23,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

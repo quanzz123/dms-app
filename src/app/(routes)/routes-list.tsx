@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { useStartRouteMutation } from '@/mutations';
@@ -25,11 +26,6 @@ import { useRoutesCountsQuery, useRoutesInfiniteQuery } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
 import { RouteItem, RouteScheduleType } from '@/types';
 
-const BRAND_BLUE = '#0068B7';
-const LIGHT_BLUE_BG = '#E5F1FB';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 type ScheduleFilter = 'all' | RouteScheduleType;
 
@@ -173,12 +169,12 @@ export default function RoutesListScreen() {
           </Text>
 
           <View style={styles.metaRow}>
-            <Ionicons name="location-outline" size={15} color={TEXT_MUTED} />
+            <Ionicons name="location-outline" size={15} color={AppColors.textMuted} />
             <Text style={styles.metaText}>{item.customerCount} điểm</Text>
           </View>
 
           <View style={styles.metaRow}>
-            <Ionicons name="calendar-outline" size={14} color={TEXT_MUTED} />
+            <Ionicons name="calendar-outline" size={14} color={AppColors.textMuted} />
             <Text style={styles.metaText} numberOfLines={1}>
               {formatScheduleText(item)}
             </Text>
@@ -188,7 +184,7 @@ export default function RoutesListScreen() {
         <Pressable
           style={({ pressed }) => [styles.goRouteBtn, pressed && styles.pressed]}
           onPress={() => setRouteToStart(item)}>
-          <Ionicons name="git-branch-outline" size={15} color={BRAND_BLUE} />
+          <Ionicons name="git-branch-outline" size={15} color={AppColors.brandBlue} />
           <Text style={styles.goRouteText}>Đi tuyến</Text>
         </Pressable>
       </View>
@@ -211,7 +207,7 @@ export default function RoutesListScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
 
           <View style={styles.headerCenter}>
@@ -270,7 +266,7 @@ export default function RoutesListScreen() {
       <View style={styles.listContainer}>
         {isLoading ? (
           <View style={styles.centerState}>
-            <ActivityIndicator size="large" color={BRAND_BLUE} />
+            <ActivityIndicator size="large" color={AppColors.brandBlue} />
             <Text style={styles.stateText}>Đang tải danh sách tuyến...</Text>
           </View>
         ) : errorMessage && items.length === 0 ? (
@@ -301,7 +297,7 @@ export default function RoutesListScreen() {
                     void routesQuery.refetch();
                     void countsQuery.refetch();
                   }}
-                  tintColor={BRAND_BLUE}
+                  tintColor={AppColors.brandBlue}
                 />
               }
               ListEmptyComponent={
@@ -313,7 +309,7 @@ export default function RoutesListScreen() {
               ListFooterComponent={
                 isLoadingMore ? (
                   <View style={styles.footerLoader}>
-                    <ActivityIndicator color={BRAND_BLUE} />
+                    <ActivityIndicator color={AppColors.brandBlue} />
                   </View>
                 ) : undefined
               }
@@ -404,10 +400,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -446,11 +442,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   headerSpacer: {
@@ -470,7 +466,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     paddingVertical: 8,
   },
   chipsRow: {
@@ -485,12 +481,12 @@ const styles = StyleSheet.create({
     ...cardShadow,
   },
   chipActive: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   chipText: {
     fontSize: 14,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   chipTextActive: {
     color: '#FFFFFF',
@@ -524,7 +520,7 @@ const styles = StyleSheet.create({
   routeName: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 2,
   },
   metaRow: {
@@ -534,13 +530,13 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   goRouteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: LIGHT_BLUE_BG,
+    backgroundColor: AppColors.lightBlueBg,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 20,
@@ -548,7 +544,7 @@ const styles = StyleSheet.create({
   goRouteText: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   separator: {
     height: 1,
@@ -558,7 +554,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   createButton: {
     flexDirection: 'row',
@@ -567,7 +563,7 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   createButtonText: {
     fontSize: 16,
@@ -583,7 +579,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
   },
   errorText: {
@@ -592,7 +588,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -643,7 +639,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
@@ -657,13 +653,13 @@ const styles = StyleSheet.create({
   dialogTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     textAlign: 'center',
     marginBottom: 8,
   },
   dialogSubtitle: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 22,
@@ -684,13 +680,13 @@ const styles = StyleSheet.create({
   cancelBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   startBtn: {
     flex: 1,
     height: 46,
     borderRadius: 23,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

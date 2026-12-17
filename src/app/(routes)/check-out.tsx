@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { AddCustomerNoteModal } from '@/components/add-customer-note-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
@@ -34,49 +35,10 @@ import {
   useVisitResultsQuery,
 } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
-import { formatVnd } from '@/utils/format';
+import { formatElapsed, formatHHMM, formatShortDate, formatVnd } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 type ProductTab = 'recent' | 'top';
-
-function formatHHMM(input: string | number | null | undefined): string {
-  if (!input) return '--:--';
-  const date = new Date(input);
-  if (Number.isNaN(date.getTime())) return '--:--';
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
-}
-
-function formatShortDate(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mo = String(date.getMonth() + 1).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  return `${dd}/${mo}/${yyyy}`;
-}
-
-function formatElapsed(checkInAt: string | null | undefined, nowMs: number): string {
-  if (!checkInAt) return '00:00';
-  const startMs = new Date(checkInAt).getTime();
-  if (Number.isNaN(startMs)) return '00:00';
-  const totalSec = Math.max(0, Math.floor((nowMs - startMs) / 1000));
-  const hrs = Math.floor(totalSec / 3600);
-  const mins = Math.floor((totalSec % 3600) / 60);
-  const secs = totalSec % 60;
-  const mm = String(mins).padStart(2, '0');
-  const ss = String(secs).padStart(2, '0');
-  if (hrs > 0) {
-    return `${String(hrs).padStart(2, '0')}:${mm}:${ss}`;
-  }
-  return `${mm}:${ss}`;
-}
 
 export default function CheckOutScreen() {
   const { session } = useAuth();
@@ -280,7 +242,7 @@ export default function CheckOutScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
 
           <View style={styles.headerCenter}>
@@ -300,7 +262,7 @@ export default function CheckOutScreen() {
 
       {isLoading && !visit ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={BRAND_BLUE} />
+          <ActivityIndicator size="large" color={AppColors.brandBlue} />
           <Text style={styles.stateText}>Đang tải lượt ghé...</Text>
         </View>
       ) : errorMessage && !visit ? (
@@ -328,7 +290,7 @@ export default function CheckOutScreen() {
               <RefreshControl
                 refreshing={isRefreshing}
                 onRefresh={() => loadVisitData(true)}
-                tintColor={BRAND_BLUE}
+                tintColor={AppColors.brandBlue}
               />
             }
             showsVerticalScrollIndicator={false}>
@@ -375,7 +337,7 @@ export default function CheckOutScreen() {
 
               <View style={styles.infoRow}>
                 <View style={styles.infoLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: BRAND_BLUE }]}>
+                  <View style={[styles.iconBox, { backgroundColor: AppColors.brandBlue }]}>
                     <Ionicons name="calendar" size={16} color="#FFFFFF" />
                   </View>
                   <Text style={styles.infoLabel}>Lần ghé gần nhất</Text>
@@ -578,7 +540,7 @@ export default function CheckOutScreen() {
                   <View style={styles.modalHeaderCenter}>
                     <Text style={styles.modalTitle}>Check-out</Text>
                     <Text style={styles.modalSubtitle} numberOfLines={1}>
-                      {customerName} · {formatHHMM(visit.checkInAt)} → {formatHHMM(nowMs)}
+                      {customerName} · {formatHHMM(visit.checkInAt, '--:--')} → {formatHHMM(nowMs, '--:--')}
                     </Text>
                   </View>
                   <Pressable
@@ -587,13 +549,13 @@ export default function CheckOutScreen() {
                       if (!isCheckingOut) setIsResultModalVisible(false);
                     }}
                     hitSlop={8}>
-                    <Ionicons name="close" size={18} color={BRAND_BLUE} />
+                    <Ionicons name="close" size={18} color={AppColors.brandBlue} />
                   </Pressable>
                 </View>
 
                 <View style={styles.durationCard}>
                   <View style={styles.durationLeft}>
-                    <View style={[styles.iconBox, { backgroundColor: BRAND_BLUE }]}>
+                    <View style={[styles.iconBox, { backgroundColor: AppColors.brandBlue }]}>
                       <Ionicons name="time" size={17} color="#FFFFFF" />
                     </View>
                     <Text style={styles.durationLabel}>Thời gian ghé</Text>
@@ -621,7 +583,7 @@ export default function CheckOutScreen() {
                             {opt.name}
                           </Text>
                           {selected && (
-                            <Ionicons name="checkmark" size={18} color={BRAND_BLUE} />
+                            <Ionicons name="checkmark" size={18} color={AppColors.brandBlue} />
                           )}
                         </Pressable>
                       </React.Fragment>
@@ -689,10 +651,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -732,11 +694,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
     fontVariant: ['tabular-nums'],
   },
@@ -754,7 +716,7 @@ const styles = StyleSheet.create({
   orderBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     borderRadius: 18,
     paddingHorizontal: 18,
     paddingVertical: 16,
@@ -785,7 +747,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 8,
   },
   card: {
@@ -817,13 +779,13 @@ const styles = StyleSheet.create({
   infoLabel: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     flexShrink: 1,
   },
   infoValue: {
     fontSize: 15,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     textAlign: 'right',
     flexShrink: 1,
   },
@@ -847,7 +809,7 @@ const styles = StyleSheet.create({
   },
   actionCount: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   divider: {
     height: 1,
@@ -874,10 +836,10 @@ const styles = StyleSheet.create({
   segmentText: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   segmentTextActive: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     fontWeight: '700',
   },
   emptyProducts: {
@@ -888,7 +850,7 @@ const styles = StyleSheet.create({
   },
   emptyProductsText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     flex: 1,
   },
   purchasedRow: {
@@ -904,24 +866,24 @@ const styles = StyleSheet.create({
   purchasedName: {
     fontSize: 15,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   purchasedMeta: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   bottomBar: {
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   checkoutBtn: {
     alignItems: 'center',
     justifyContent: 'center',
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   checkoutText: {
     fontSize: 16,
@@ -937,7 +899,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   errorText: {
     fontSize: 14,
@@ -945,7 +907,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -971,7 +933,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
   modalSheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 16,
@@ -1002,11 +964,11 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   modalCloseBtn: {
@@ -1037,18 +999,18 @@ const styles = StyleSheet.create({
   durationLabel: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   durationValue: {
     fontSize: 16,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     fontVariant: ['tabular-nums'],
   },
   modalSectionLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 8,
   },
   requiredMark: {
@@ -1070,10 +1032,10 @@ const styles = StyleSheet.create({
   resultText: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   resultTextSelected: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontWeight: '600',
   },
   noteInput: {
@@ -1082,7 +1044,7 @@ const styles = StyleSheet.create({
     padding: 14,
     minHeight: 92,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     ...cardShadow,
   },
   charCounter: {
@@ -1095,7 +1057,7 @@ const styles = StyleSheet.create({
   modalConfirmBtn: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

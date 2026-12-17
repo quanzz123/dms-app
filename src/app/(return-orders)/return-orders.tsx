@@ -17,6 +17,13 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import {
+  RETURN_ORDER_STATUS_MAP,
+  RETURN_ORDER_STATUS_OPTIONS as STATUS_ITEMS,
+  RETURN_ORDER_TYPE_LABEL,
+  RETURN_ORDER_TYPE_OPTIONS as TYPE_ITEMS,
+} from '@/constants/status';
+import { AppColors } from '@/constants/theme';
 import { BirthDateModal } from '@/components/birth-date-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
@@ -26,12 +33,9 @@ import {
   ReturnOrderStatus,
   ReturnOrderType,
 } from '@/types';
-import { formatVnd } from '@/utils/format';
+import { formatDateTime, formatVnd } from '@/utils/format';
+import { toIsoDate as toIsoYmd } from '@/utils/helpers';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 interface ReturnOrderFilters {
   fromDate: string; // DD/MM/YYYY
@@ -46,91 +50,6 @@ const INITIAL_FILTERS: ReturnOrderFilters = {
   statuses: [],
   types: [],
 };
-
-const STATUS_ITEMS: {
-  key: ReturnOrderStatus;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconBg: string;
-  badgeBg: string;
-  badgeText: string;
-}[] = [
-  {
-    key: 'returned',
-    label: 'Đã trả',
-    icon: 'checkmark-circle',
-    iconBg: '#10B981',
-    badgeBg: '#D1FAE5',
-    badgeText: '#059669',
-  },
-  {
-    key: 'cancelled',
-    label: 'Đã huỷ',
-    icon: 'close-circle',
-    iconBg: '#EF4444',
-    badgeBg: '#FEE2E2',
-    badgeText: '#DC2626',
-  },
-];
-
-const STATUS_MAP: Record<
-  ReturnOrderStatus,
-  { label: string; badgeBg: string; badgeText: string }
-> = {
-  returned: STATUS_ITEMS[0],
-  cancelled: STATUS_ITEMS[1],
-};
-
-const TYPE_ITEMS: {
-  key: ReturnOrderType;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconBg: string;
-}[] = [
-  {
-    key: 'invoice',
-    label: 'Trả theo hoá đơn',
-    icon: 'receipt',
-    iconBg: '#F59E0B',
-  },
-  {
-    key: 'express',
-    label: 'Trả nhanh',
-    icon: 'return-down-back',
-    iconBg: '#6366F1',
-  },
-  {
-    key: 'exchange',
-    label: 'Đổi hàng',
-    icon: 'swap-horizontal',
-    iconBg: BRAND_BLUE,
-  },
-];
-
-const TYPE_LABEL_MAP: Record<ReturnOrderType, string> = {
-  invoice: 'Trả theo hoá đơn',
-  express: 'Trả nhanh',
-  exchange: 'Đổi hàng',
-};
-
-function toIsoYmd(ddmmyyyy: string): string | undefined {
-  const parts = ddmmyyyy.trim().split('/');
-  if (parts.length !== 3) return undefined;
-  const [dd, mm, yyyy] = parts;
-  if (!dd || !mm || !yyyy || yyyy.length !== 4) return undefined;
-  return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
-}
-
-function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mo = String(date.getMonth() + 1).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  return `${hh}:${mm} · ${dd}/${mo}/${yyyy}`;
-}
 
 function EmptyReceiptIllustration() {
   return (
@@ -227,12 +146,12 @@ export default function ReturnOrdersScreen() {
   };
 
   const renderItem = ({ item }: { item: ReturnOrderItem }) => {
-    const statusMeta = STATUS_MAP[item.status] ?? {
+    const statusMeta = RETURN_ORDER_STATUS_MAP[item.status] ?? {
       label: item.status,
       badgeBg: '#F1F5F9',
       badgeText: '#64748B',
     };
-    const typeLabel = TYPE_LABEL_MAP[item.type] ?? item.type;
+    const typeLabel = RETURN_ORDER_TYPE_LABEL[item.type] ?? item.type;
 
     return (
       <Pressable
@@ -267,7 +186,7 @@ export default function ReturnOrdersScreen() {
 
         <View style={styles.rowBottom}>
           <View style={styles.timeWrap}>
-            <Ionicons name="time-outline" size={15} color={BRAND_BLUE} />
+            <Ionicons name="time-outline" size={15} color={AppColors.brandBlue} />
             <Text style={styles.timeText}>{formatDateTime(item.createdAt)}</Text>
           </View>
           <Text style={styles.totalText}>{formatVnd(item.total)}</Text>
@@ -292,7 +211,7 @@ export default function ReturnOrdersScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
           <Text style={styles.headerTitle}>Phiếu trả hàng</Text>
           <View style={styles.headerSpacer} />
@@ -323,7 +242,7 @@ export default function ReturnOrdersScreen() {
             onPress={openFilterModal}
             accessibilityRole="button"
             accessibilityLabel="Lọc phiếu trả hàng">
-            <Ionicons name="funnel-outline" size={19} color={BRAND_BLUE} />
+            <Ionicons name="funnel-outline" size={19} color={AppColors.brandBlue} />
             {hasActiveFilters && <View style={styles.filterDot} />}
           </Pressable>
         </View>
@@ -332,7 +251,7 @@ export default function ReturnOrdersScreen() {
       <View style={styles.content}>
         {isLoading ? (
           <View style={styles.centerState}>
-            <ActivityIndicator size="large" color={BRAND_BLUE} />
+            <ActivityIndicator size="large" color={AppColors.brandBlue} />
             <Text style={styles.stateText}>Đang tải phiếu trả hàng...</Text>
           </View>
         ) : errorMessage && items.length === 0 ? (
@@ -366,7 +285,7 @@ export default function ReturnOrdersScreen() {
               <RefreshControl
                 refreshing={isRefreshing}
                 onRefresh={() => void returnOrdersQuery.refetch()}
-                tintColor={BRAND_BLUE}
+                tintColor={AppColors.brandBlue}
               />
             }
             ListEmptyComponent={
@@ -382,7 +301,7 @@ export default function ReturnOrdersScreen() {
             ListFooterComponent={
               isLoadingMore ? (
                 <View style={styles.footerLoader}>
-                  <ActivityIndicator color={BRAND_BLUE} />
+                  <ActivityIndicator color={AppColors.brandBlue} />
                 </View>
               ) : undefined
             }
@@ -410,7 +329,7 @@ export default function ReturnOrdersScreen() {
                 style={styles.modalCloseBtn}
                 onPress={() => setFilterModalVisible(false)}
                 hitSlop={8}>
-                <Ionicons name="close" size={18} color={BRAND_BLUE} />
+                <Ionicons name="close" size={18} color={AppColors.brandBlue} />
               </Pressable>
             </View>
 
@@ -423,7 +342,7 @@ export default function ReturnOrdersScreen() {
                 <Pressable
                   style={({ pressed }) => [styles.filterRow, pressed && styles.pressed]}
                   onPress={() => setDatePickerTarget('from')}>
-                  <View style={[styles.iconBox, { backgroundColor: BRAND_BLUE }]}>
+                  <View style={[styles.iconBox, { backgroundColor: AppColors.brandBlue }]}>
                     <Ionicons name="calendar" size={16} color="#FFFFFF" />
                   </View>
                   <Text style={styles.filterRowLabel}>Từ ngày</Text>
@@ -587,10 +506,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
@@ -626,7 +545,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 19,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSpacer: {
     width: 38,
@@ -650,7 +569,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     paddingVertical: 8,
   },
   filterBtn: {
@@ -670,7 +589,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   content: {
     flex: 1,
@@ -685,7 +604,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   errorText: {
     fontSize: 14,
@@ -694,7 +613,7 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     marginTop: 4,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 999,
@@ -745,7 +664,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 3,
     borderRadius: 1.5,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     marginBottom: 9,
   },
   receiptEyesRow: {
@@ -790,7 +709,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     textAlign: 'center',
   },
   listCard: {
@@ -817,7 +736,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   statusBadge: {
     paddingHorizontal: 10,
@@ -837,7 +756,7 @@ const styles = StyleSheet.create({
   codeText: {
     fontSize: 13,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   typeBadge: {
     backgroundColor: '#E5F1FB',
@@ -848,7 +767,7 @@ const styles = StyleSheet.create({
   typeBadgeText: {
     fontSize: 12,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   rowBottom: {
     flexDirection: 'row',
@@ -868,7 +787,7 @@ const styles = StyleSheet.create({
   totalText: {
     fontSize: 16,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   footerLoader: {
     paddingVertical: 14,
@@ -890,7 +809,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
   modalSheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '86%',
@@ -918,7 +837,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalCloseBtn: {
     width: 34,
@@ -934,7 +853,7 @@ const styles = StyleSheet.create({
   filterSectionLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 14,
     marginBottom: 8,
     marginLeft: 4,
@@ -955,7 +874,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   iconBox: {
     width: 30,
@@ -966,10 +885,10 @@ const styles = StyleSheet.create({
   },
   dateValueText: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   dateValueTextActive: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     fontWeight: '500',
   },
   checkbox: {
@@ -983,8 +902,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxChecked: {
-    borderColor: BRAND_BLUE,
-    backgroundColor: BRAND_BLUE,
+    borderColor: AppColors.brandBlue,
+    backgroundColor: AppColors.brandBlue,
   },
   footerRow: {
     flexDirection: 'row',
@@ -1002,13 +921,13 @@ const styles = StyleSheet.create({
   clearBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   applyBtn: {
     flex: 1,
     height: 48,
     borderRadius: 999,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

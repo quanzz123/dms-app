@@ -17,15 +17,11 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useChangePasswordMutation } from '@/mutations';
 import { ChangePasswordFormValues, changePasswordSchema } from '@/schemas';
 import { useAppUiStore } from '@/stores';
 
-const BRAND_BLUE = '#0068B7';
-const BRAND_BLUE_DISABLED = '#8DC0E4';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
@@ -93,7 +89,7 @@ export default function ChangePasswordScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
 
           <Text style={styles.headerTitle}>Đổi mật khẩu</Text>
@@ -263,13 +259,13 @@ export default function ChangePasswordScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   flex: {
     flex: 1,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   stagingBadge: {
     position: 'absolute',
@@ -328,7 +324,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 8,
     marginLeft: 14,
   },
@@ -355,7 +351,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 16,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     paddingVertical: 0,
   },
   divider: {
@@ -367,7 +363,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginLeft: 14,
     fontSize: 13.5,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   fieldError: {
     marginTop: 6,
@@ -390,12 +386,12 @@ const styles = StyleSheet.create({
   saveButton: {
     height: 52,
     borderRadius: 26,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
   saveButtonDisabled: {
-    backgroundColor: BRAND_BLUE_DISABLED,
+    backgroundColor: AppColors.brandBlueDisabled,
   },
   saveButtonText: {
     color: '#FFFFFF',

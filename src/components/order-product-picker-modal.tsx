@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import {
   useCustomerRecentOrderProductsInfiniteQuery,
@@ -22,10 +23,6 @@ import {
 import { ProductItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 export interface SelectedProductEntry {
   product: ProductItem;
@@ -182,7 +179,7 @@ export function OrderProductPickerModal({
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel="Quay lại">
-              <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+              <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
             </Pressable>
 
             <View style={styles.headerCenter}>
@@ -242,19 +239,19 @@ export function OrderProductPickerModal({
                 <Ionicons name="close-circle" size={18} color="#9CA3AF" />
               </Pressable>
             ) : (
-              <Ionicons name="mic-outline" size={18} color={BRAND_BLUE} />
+              <Ionicons name="mic-outline" size={18} color={AppColors.brandBlue} />
             )}
           </View>
         </SafeAreaView>
 
         {activeTab === 'recent' && isLoadingRecent && recentItems.length === 0 ? (
           <View style={styles.centerState}>
-            <ActivityIndicator size="large" color={BRAND_BLUE} />
+            <ActivityIndicator size="large" color={AppColors.brandBlue} />
             <Text style={styles.stateText}>Đang tải sản phẩm đã mua...</Text>
           </View>
         ) : activeTab === 'all' && isLoading && products.length === 0 ? (
           <View style={styles.centerState}>
-            <ActivityIndicator size="large" color={BRAND_BLUE} />
+            <ActivityIndicator size="large" color={AppColors.brandBlue} />
             <Text style={styles.stateText}>Đang tải sản phẩm...</Text>
           </View>
         ) : (
@@ -294,7 +291,7 @@ export function OrderProductPickerModal({
               (activeTab === 'all' && isLoadingMore) ||
               (activeTab === 'recent' && isLoadingMoreRecent) ? (
                 <View style={styles.footerLoader}>
-                  <ActivityIndicator size="small" color={BRAND_BLUE} />
+                  <ActivityIndicator size="small" color={AppColors.brandBlue} />
                 </View>
               ) : undefined
             }
@@ -405,7 +402,7 @@ export function OrderProductPickerModal({
                               adjustQty(item, -1);
                             }}
                             hitSlop={6}>
-                            <Ionicons name="remove" size={15} color={TEXT_DARK} />
+                            <Ionicons name="remove" size={15} color={AppColors.textDark} />
                           </Pressable>
                           <Text style={styles.stepperValue}>{selectedQty}</Text>
                           <Pressable
@@ -415,7 +412,7 @@ export function OrderProductPickerModal({
                               adjustQty(item, 1);
                             }}
                             hitSlop={6}>
-                            <Ionicons name="add" size={15} color={BRAND_BLUE} />
+                            <Ionicons name="add" size={15} color={AppColors.brandBlue} />
                           </Pressable>
                         </View>
                       )}
@@ -485,10 +482,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
     gap: 12,
@@ -529,11 +526,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   headerSpacer: {
@@ -559,10 +556,10 @@ const styles = StyleSheet.create({
   segmentText: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   segmentTextActive: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     fontWeight: '700',
   },
   searchBox: {
@@ -578,7 +575,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   listContent: {
     paddingHorizontal: 16,
@@ -628,12 +625,12 @@ const styles = StyleSheet.create({
   productName: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     lineHeight: 22,
   },
   skuText: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   badgesRow: {
     flexDirection: 'row',
@@ -689,7 +686,7 @@ const styles = StyleSheet.create({
   priceText: {
     fontSize: 16,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   stepper: {
     flexDirection: 'row',
@@ -706,7 +703,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -715,7 +712,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 14,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   centerState: {
     flex: 1,
@@ -726,7 +723,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
   },
   footerLoader: {
@@ -735,7 +732,7 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     flexDirection: 'row',
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
@@ -755,13 +752,13 @@ const styles = StyleSheet.create({
     color: '#9CA3AF',
   },
   clearBtnTextActive: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   confirmBtn: {
     flex: 1.4,
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

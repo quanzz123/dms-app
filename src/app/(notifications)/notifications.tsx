@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { queryKeys } from '@/lib/query-keys';
@@ -27,68 +28,23 @@ import {
 import { UnauthorizedError } from '@/services/auth';
 import { markNotificationRead } from '@/services/notifications';
 import { NotificationCategory, NotificationItem } from '@/types';
+import { formatNotificationTime } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
-
-function formatNotificationTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-
-  const isSameDay =
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate();
-
-  if (isSameDay && diffMins >= 0 && diffMins < 60) {
-    return `${Math.max(1, diffMins)} phút`;
-  }
-
-  if (isSameDay) {
-    const hh = String(date.getHours()).padStart(2, '0');
-    const mm = String(date.getMinutes()).padStart(2, '0');
-    return `${hh}:${mm}`;
-  }
-
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  const isYesterday =
-    date.getFullYear() === yesterday.getFullYear() &&
-    date.getMonth() === yesterday.getMonth() &&
-    date.getDate() === yesterday.getDate();
-
-  if (isYesterday) {
-    return 'Hôm qua';
-  }
-
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  return `${dd}/${mm}/${yyyy}`;
-}
 
 function getNotificationIcon(item: NotificationItem): {
   icon: keyof typeof Ionicons.glyphMap;
   bg: string;
 } {
   if (item.category === 'internal') {
-    return { icon: 'megaphone', bg: BRAND_BLUE };
+    return { icon: 'megaphone', bg: AppColors.brandBlue };
   }
   if (item.refType === 'return_request' || item.type.includes('return')) {
-    return { icon: 'refresh', bg: BRAND_BLUE };
+    return { icon: 'refresh', bg: AppColors.brandBlue };
   }
   if (item.refType === 'task' || item.type.includes('task')) {
     return { icon: 'clipboard', bg: '#F59E0B' };
   }
-  return { icon: 'notifications', bg: BRAND_BLUE };
+  return { icon: 'notifications', bg: AppColors.brandBlue };
 }
 
 export default function NotificationsScreen() {
@@ -222,7 +178,7 @@ export default function NotificationsScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
 
           <Text style={styles.headerTitle}>Thông báo</Text>
@@ -275,7 +231,7 @@ export default function NotificationsScreen() {
       <View style={styles.listContainer}>
         {isLoading ? (
           <View style={styles.centerState}>
-            <ActivityIndicator size="large" color={BRAND_BLUE} />
+            <ActivityIndicator size="large" color={AppColors.brandBlue} />
             <Text style={styles.stateText}>Đang tải thông báo...</Text>
           </View>
         ) : errorMessage && items.length === 0 ? (
@@ -309,7 +265,7 @@ export default function NotificationsScreen() {
                     void notificationsQuery.refetch();
                     void unreadCountsQuery.refetch();
                   }}
-                  tintColor={BRAND_BLUE}
+                  tintColor={AppColors.brandBlue}
                 />
               }
               ListEmptyComponent={
@@ -321,7 +277,7 @@ export default function NotificationsScreen() {
               ListFooterComponent={
                 isLoadingMore ? (
                   <View style={styles.footerLoader}>
-                    <ActivityIndicator color={BRAND_BLUE} />
+                    <ActivityIndicator color={AppColors.brandBlue} />
                   </View>
                 ) : undefined
               }
@@ -351,10 +307,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
@@ -390,7 +346,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   readAllBtn: {
     minWidth: 72,
@@ -399,7 +355,7 @@ const styles = StyleSheet.create({
   readAllText: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   segmentedTrack: {
     flexDirection: 'row',
@@ -423,14 +379,14 @@ const styles = StyleSheet.create({
   segmentedLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   segmentedLabelActive: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     fontWeight: '700',
   },
   activeCountBadge: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -445,7 +401,7 @@ const styles = StyleSheet.create({
   },
   inactiveCountText: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     fontWeight: '500',
   },
   listContainer: {
@@ -495,12 +451,12 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     lineHeight: 21,
   },
   itemTime: {
     fontSize: 12,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   bottomLine: {
@@ -512,13 +468,13 @@ const styles = StyleSheet.create({
   itemContent: {
     flex: 1,
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   unreadDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   separator: {
     height: 1,
@@ -533,7 +489,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
   },
   errorText: {
@@ -542,7 +498,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,

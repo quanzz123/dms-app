@@ -15,26 +15,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { AddCustomerNoteModal } from '@/components/add-customer-note-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { queryKeys } from '@/lib/query-keys';
 import { useCustomerNotesInfiniteQuery } from '@/queries';
+import { formatDateTime } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
-
-function formatNoteDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mo = String(date.getMonth() + 1).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  return `${hh}:${mm} · ${dd}/${mo}/${yyyy}`;
-}
 
 export default function CustomerNotesScreen() {
   const { posCustomerId, customerName } = useLocalSearchParams<{
@@ -95,7 +82,7 @@ export default function CustomerNotesScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
 
           <View style={styles.headerCenter}>
@@ -113,14 +100,14 @@ export default function CustomerNotesScreen() {
             disabled={!posCustomerId}
             accessibilityRole="button"
             accessibilityLabel="Thêm ghi chú">
-            <Ionicons name="add" size={22} color={BRAND_BLUE} />
+            <Ionicons name="add" size={22} color={AppColors.brandBlue} />
           </Pressable>
         </View>
       </SafeAreaView>
 
       {isLoading && notes.length === 0 ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={BRAND_BLUE} />
+          <ActivityIndicator size="large" color={AppColors.brandBlue} />
           <Text style={styles.stateText}>Đang tải ghi chú...</Text>
         </View>
       ) : errorMessage && notes.length === 0 ? (
@@ -142,7 +129,7 @@ export default function CustomerNotesScreen() {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => void notesQuery.refetch()}
-              tintColor={BRAND_BLUE}
+              tintColor={AppColors.brandBlue}
             />
           }
           onEndReached={handleLoadMore}
@@ -167,7 +154,7 @@ export default function CustomerNotesScreen() {
           ListFooterComponent={
             isLoadingMore ? (
               <View style={styles.footerLoader}>
-                <ActivityIndicator size="small" color={BRAND_BLUE} />
+                <ActivityIndicator size="small" color={AppColors.brandBlue} />
               </View>
             ) : undefined
           }
@@ -182,12 +169,12 @@ export default function CustomerNotesScreen() {
               <Text style={styles.noteContent}>{item.content}</Text>
               <View style={styles.noteFooter}>
                 <View style={styles.authorRow}>
-                  <Ionicons name="person-circle-outline" size={15} color={TEXT_MUTED} />
+                  <Ionicons name="person-circle-outline" size={15} color={AppColors.textMuted} />
                   <Text style={styles.authorText} numberOfLines={1}>
                     {item.author?.fullName ?? 'Nhân viên'}
                   </Text>
                 </View>
-                <Text style={styles.dateText}>{formatNoteDate(item.createdAt)}</Text>
+                <Text style={styles.dateText}>{formatDateTime(item.createdAt)}</Text>
               </View>
             </View>
           )}
@@ -229,10 +216,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -272,11 +259,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   addButton: {
@@ -293,7 +280,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 18,
     paddingVertical: 11,
     borderRadius: 22,
@@ -339,7 +326,7 @@ const styles = StyleSheet.create({
   noteContent: {
     fontSize: 15,
     lineHeight: 22,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   noteFooter: {
     flexDirection: 'row',
@@ -359,7 +346,7 @@ const styles = StyleSheet.create({
   authorText: {
     fontSize: 13,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     flexShrink: 1,
   },
   dateText: {
@@ -375,7 +362,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   errorText: {
     fontSize: 14,
@@ -383,7 +370,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -409,11 +396,11 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   emptySub: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
     lineHeight: 19,
   },

@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useSaveRouteMutation } from '@/mutations';
 import { useCustomersInfiniteQuery } from '@/queries';
@@ -29,12 +30,9 @@ import {
   RouteRecurrence,
   RouteScheduleType,
 } from '@/types';
+import { formatDateVi } from '@/utils/format';
+import { toIsoDate } from '@/utils/helpers';
 
-const BRAND_BLUE = '#0068B7';
-const LIGHT_BLUE_BG = '#E5F1FB';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 const WEEKDAYS = [
   { value: 1, label: 'T2' },
@@ -57,21 +55,6 @@ function getTodayFormatted(): { display: string; iso: string } {
     display: `${dd}/${mm}/${yyyy}`,
     iso: `${yyyy}-${mm}-${dd}`,
   };
-}
-
-function toIsoDate(ddmmyyyy: string): string | undefined {
-  const parts = ddmmyyyy.trim().split('/');
-  if (parts.length !== 3) return undefined;
-  const [dd, mm, yyyy] = parts;
-  if (!dd || !mm || !yyyy || yyyy.length !== 4) return undefined;
-  return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
-}
-
-function toDisplayDate(iso: string | null): string {
-  if (!iso) return '';
-  const parts = iso.split('-');
-  if (parts.length !== 3) return '';
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
 export default function RouteCreateScreen() {
@@ -130,10 +113,10 @@ export default function RouteCreateScreen() {
     editRoute?.monthDays && editRoute.monthDays.length > 0 ? editRoute.monthDays : [1],
   );
   const [startsOnDisplay, setStartsOnDisplay] = useState(
-    editRoute?.startsOn ? toDisplayDate(editRoute.startsOn) : today.display,
+    editRoute?.startsOn ? formatDateVi(editRoute.startsOn) : today.display,
   );
   const [endsOnDisplay, setEndsOnDisplay] = useState(
-    editRoute?.endsOn ? toDisplayDate(editRoute.endsOn) : '',
+    editRoute?.endsOn ? formatDateVi(editRoute.endsOn) : '',
   );
   const [createdRoute, setCreatedRoute] = useState<RouteItem | null>(null);
 
@@ -296,7 +279,7 @@ export default function RouteCreateScreen() {
             onPress={handleBack}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>
@@ -335,7 +318,7 @@ export default function RouteCreateScreen() {
           <View style={styles.listContainer}>
             {customersLoading ? (
               <View style={styles.centerState}>
-                <ActivityIndicator size="large" color={BRAND_BLUE} />
+                <ActivityIndicator size="large" color={AppColors.brandBlue} />
                 <Text style={styles.stateText}>Đang tải khách hàng...</Text>
               </View>
             ) : customersError && customers.length === 0 ? (
@@ -391,7 +374,7 @@ export default function RouteCreateScreen() {
                   ListFooterComponent={
                     loadingMore ? (
                       <View style={styles.footerLoader}>
-                        <ActivityIndicator color={BRAND_BLUE} />
+                        <ActivityIndicator color={AppColors.brandBlue} />
                       </View>
                     ) : undefined
                   }
@@ -455,7 +438,7 @@ export default function RouteCreateScreen() {
                           <Ionicons
                             name="chevron-up"
                             size={18}
-                            color={isFirst ? '#CBD5E1' : BRAND_BLUE}
+                            color={isFirst ? '#CBD5E1' : AppColors.brandBlue}
                           />
                         </Pressable>
                         <Pressable
@@ -466,7 +449,7 @@ export default function RouteCreateScreen() {
                           <Ionicons
                             name="chevron-down"
                             size={18}
-                            color={isLast ? '#CBD5E1' : BRAND_BLUE}
+                            color={isLast ? '#CBD5E1' : AppColors.brandBlue}
                           />
                         </Pressable>
                       </View>
@@ -560,7 +543,7 @@ export default function RouteCreateScreen() {
 
             {scheduleType === 'custom' ? (
               <View style={styles.infoBox}>
-                <Ionicons name="information-circle-outline" size={20} color={BRAND_BLUE} />
+                <Ionicons name="information-circle-outline" size={20} color={AppColors.brandBlue} />
                 <View style={styles.infoBoxTextCol}>
                   <Text style={styles.infoBoxTitle}>Tuyến không có lịch cố định</Text>
                   <Text style={styles.infoBoxSub}>
@@ -723,7 +706,7 @@ export default function RouteCreateScreen() {
         <View style={styles.modalBackdrop}>
           <View style={styles.successDialog}>
             <View style={styles.successIconCircle}>
-              <Ionicons name="map" size={38} color={BRAND_BLUE} />
+              <Ionicons name="map" size={38} color={AppColors.brandBlue} />
               <View style={styles.successCheckBadge}>
                 <Ionicons name="checkmark" size={14} color="#FFFFFF" />
               </View>
@@ -829,10 +812,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -871,11 +854,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   headerSpacer: {
@@ -894,7 +877,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     paddingVertical: 8,
   },
   listContainer: {
@@ -929,8 +912,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   checkboxChecked: {
-    backgroundColor: BRAND_BLUE,
-    borderColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
+    borderColor: AppColors.brandBlue,
   },
   customerInfo: {
     flex: 1,
@@ -939,11 +922,11 @@ const styles = StyleSheet.create({
   customerName: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   customerAddress: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     lineHeight: 18,
   },
   divider: {
@@ -1007,7 +990,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: LIGHT_BLUE_BG,
+    backgroundColor: AppColors.lightBlueBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1035,7 +1018,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1045,17 +1028,17 @@ const styles = StyleSheet.create({
   summaryTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   summarySub: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   editLink: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   fieldLabel: {
     fontSize: 14,
@@ -1072,7 +1055,7 @@ const styles = StyleSheet.create({
     height: 50,
     paddingHorizontal: 16,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 16,
     ...cardShadow,
   },
@@ -1097,10 +1080,10 @@ const styles = StyleSheet.create({
   segmentedLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   segmentedLabelActive: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     fontWeight: '700',
   },
   infoBox: {
@@ -1118,7 +1101,7 @@ const styles = StyleSheet.create({
   infoBoxTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   infoBoxSub: {
     fontSize: 13,
@@ -1155,12 +1138,12 @@ const styles = StyleSheet.create({
     ...cardShadow,
   },
   dayCircleSelected: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   dayCircleText: {
     fontSize: 14,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   dayCircleTextSelected: {
     color: '#FFFFFF',
@@ -1180,7 +1163,7 @@ const styles = StyleSheet.create({
   dateLabel: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   dateRight: {
     flexDirection: 'row',
@@ -1189,21 +1172,21 @@ const styles = StyleSheet.create({
   },
   dateValue: {
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   dateMutedValue: {
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   bottomBar: {
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   primaryBtn: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1224,7 +1207,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   errorText: {
     fontSize: 14,
@@ -1232,7 +1215,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryBtn: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -1264,7 +1247,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalInput: {
     backgroundColor: '#F3F4F6',
@@ -1272,7 +1255,7 @@ const styles = StyleSheet.create({
     height: 46,
     paddingHorizontal: 14,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalActions: {
     flexDirection: 'row',
@@ -1295,7 +1278,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
     borderRadius: 22,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1341,13 +1324,13 @@ const styles = StyleSheet.create({
   successTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     textAlign: 'center',
     marginBottom: 8,
   },
   successSubtitle: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 22,
@@ -1356,7 +1339,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 48,
     borderRadius: 24,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

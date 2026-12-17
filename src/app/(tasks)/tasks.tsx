@@ -16,87 +16,17 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import {
+  TASK_STATUS_MAP as STATUS_MAP,
+  TASK_STATUS_OPTIONS as STATUS_OPTIONS,
+} from '@/constants/status';
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { useTasksInfiniteQuery, useTasksStatusCountsQuery } from '@/queries';
 import { TaskItem, TaskStatus } from '@/types';
+import { formatDateTime } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
-
-interface StatusMeta {
-  key: TaskStatus;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconBg: string;
-  badgeBg: string;
-  badgeText: string;
-  dateColor: string;
-}
-
-const STATUS_OPTIONS: StatusMeta[] = [
-  {
-    key: 'todo',
-    label: 'Chưa làm',
-    icon: 'time',
-    iconBg: BRAND_BLUE,
-    badgeBg: '#E5F1FB',
-    badgeText: BRAND_BLUE,
-    dateColor: TEXT_MUTED,
-  },
-  {
-    key: 'overdue',
-    label: 'Quá hạn',
-    icon: 'alarm',
-    iconBg: '#EF4444',
-    badgeBg: '#FEE2E2',
-    badgeText: '#B91C1C',
-    dateColor: '#B91C1C',
-  },
-  {
-    key: 'done',
-    label: 'Hoàn thành',
-    icon: 'checkmark-circle',
-    iconBg: '#10B981',
-    badgeBg: '#D1FAE5',
-    badgeText: '#059669',
-    dateColor: TEXT_MUTED,
-  },
-  {
-    key: 'failed',
-    label: 'Không hoàn thành',
-    icon: 'alert-circle',
-    iconBg: '#F59E0B',
-    badgeBg: '#FEF3C7',
-    badgeText: '#B45309',
-    dateColor: '#B45309',
-  },
-];
-
-const STATUS_MAP: Record<TaskStatus, StatusMeta> = {
-  todo: STATUS_OPTIONS[0],
-  overdue: STATUS_OPTIONS[1],
-  done: STATUS_OPTIONS[2],
-  failed: STATUS_OPTIONS[3],
-};
-
-function formatTaskDueAt(iso: string | null): string {
-  if (!iso) {
-    return 'Không có hạn';
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${hours}:${minutes} · ${day}/${month}/${year}`;
-}
 
 export default function TasksScreen() {
   const { session } = useAuth();
@@ -181,7 +111,7 @@ export default function TasksScreen() {
 
   const renderTask = ({ item }: { item: TaskItem }) => {
     const meta = STATUS_MAP[item.status] ?? STATUS_OPTIONS[0];
-    const dueText = formatTaskDueAt(item.dueAt);
+    const dueText = formatDateTime(item.dueAt, 'Không có hạn');
 
     return (
       <Pressable
@@ -237,7 +167,7 @@ export default function TasksScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
           <Text style={styles.headerTitle}>Nhiệm vụ</Text>
           <View style={styles.headerSpacer} />
@@ -268,7 +198,7 @@ export default function TasksScreen() {
             onPress={openFilterModal}
             accessibilityRole="button"
             accessibilityLabel="Lọc nhiệm vụ">
-            <Ionicons name="funnel-outline" size={19} color={BRAND_BLUE} />
+            <Ionicons name="funnel-outline" size={19} color={AppColors.brandBlue} />
             {hasActiveFilters && <View style={styles.filterDot} />}
           </Pressable>
         </View>
@@ -277,7 +207,7 @@ export default function TasksScreen() {
       <View style={styles.listContainer}>
         {isLoading ? (
           <View style={styles.centerState}>
-            <ActivityIndicator size="large" color={BRAND_BLUE} />
+            <ActivityIndicator size="large" color={AppColors.brandBlue} />
             <Text style={styles.stateText}>Đang tải nhiệm vụ...</Text>
           </View>
         ) : errorMessage && items.length === 0 ? (
@@ -311,7 +241,7 @@ export default function TasksScreen() {
                     void tasksQuery.refetch();
                     void statusCountsQuery.refetch();
                   }}
-                  tintColor={BRAND_BLUE}
+                  tintColor={AppColors.brandBlue}
                 />
               }
               ListEmptyComponent={
@@ -323,7 +253,7 @@ export default function TasksScreen() {
               ListFooterComponent={
                 isLoadingMore ? (
                   <View style={styles.footerLoader}>
-                    <ActivityIndicator color={BRAND_BLUE} />
+                    <ActivityIndicator color={AppColors.brandBlue} />
                   </View>
                 ) : undefined
               }
@@ -350,7 +280,7 @@ export default function TasksScreen() {
                 style={({ pressed }) => [styles.modalCloseButton, pressed && styles.pressed]}
                 onPress={() => setFilterModalVisible(false)}
                 hitSlop={8}>
-                <Ionicons name="close" size={20} color={BRAND_BLUE} />
+                <Ionicons name="close" size={20} color={AppColors.brandBlue} />
               </Pressable>
             </View>
 
@@ -428,10 +358,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
@@ -467,7 +397,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSpacer: {
     width: 40,
@@ -491,7 +421,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     paddingVertical: 8,
   },
   filterButton: {
@@ -510,7 +440,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   listContainer: {
     flex: 1,
@@ -552,12 +482,12 @@ const styles = StyleSheet.create({
   taskTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     lineHeight: 22,
   },
   taskContent: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     lineHeight: 20,
   },
   taskFooter: {
@@ -593,7 +523,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
   },
   errorText: {
@@ -602,7 +532,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -625,7 +555,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 18,
@@ -652,7 +582,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalCloseButton: {
     width: 36,
@@ -697,11 +627,11 @@ const styles = StyleSheet.create({
   filterOptionLabel: {
     fontSize: 16,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   filterOptionCount: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   filterDivider: {
@@ -719,8 +649,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   checkboxChecked: {
-    backgroundColor: BRAND_BLUE,
-    borderColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
+    borderColor: AppColors.brandBlue,
   },
   modalActions: {
     flexDirection: 'row',
@@ -737,13 +667,13 @@ const styles = StyleSheet.create({
   resetButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   applyButton: {
     flex: 1,
     height: 48,
     borderRadius: 24,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

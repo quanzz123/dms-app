@@ -16,6 +16,11 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import {
+  RETURN_REQUEST_STATUS_MAP as STATUS_MAP,
+  RETURN_REQUEST_STATUS_OPTIONS as STATUS_OPTIONS,
+} from '@/constants/status';
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import {
@@ -27,69 +32,8 @@ import {
   ReturnRequestStatus,
   ReturnRequestType,
 } from '@/types';
+import { formatDateTime } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
-
-interface StatusMeta {
-  key: ReturnRequestStatus;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconBg: string;
-  badgeBg: string;
-  badgeText: string;
-}
-
-const STATUS_OPTIONS: StatusMeta[] = [
-  {
-    key: 'pending',
-    label: 'Chờ xử lý',
-    icon: 'time',
-    iconBg: '#F59E0B',
-    badgeBg: '#FEF3C7',
-    badgeText: '#B45309',
-  },
-  {
-    key: 'processed',
-    label: 'Đã xử lý',
-    icon: 'checkmark-circle',
-    iconBg: '#10B981',
-    badgeBg: '#D1FAE5',
-    badgeText: '#059669',
-  },
-  {
-    key: 'rejected',
-    label: 'Từ chối',
-    icon: 'close-circle',
-    iconBg: '#EF4444',
-    badgeBg: '#FEE2E2',
-    badgeText: '#DC2626',
-  },
-];
-
-const STATUS_MAP: Record<ReturnRequestStatus, StatusMeta> = {
-  pending: STATUS_OPTIONS[0],
-  processed: STATUS_OPTIONS[1],
-  rejected: STATUS_OPTIONS[2],
-};
-
-function formatDateTime(iso: string | null): string {
-  if (!iso) {
-    return '';
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${hours}:${minutes} · ${day}/${month}/${year}`;
-}
 
 export default function ReturnRequestsScreen() {
   const { session } = useAuth();
@@ -234,7 +178,7 @@ export default function ReturnRequestsScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
           <Text style={styles.headerTitle} numberOfLines={1}>
             Yêu cầu trả hàng / bảo hành
@@ -301,7 +245,7 @@ export default function ReturnRequestsScreen() {
             onPress={openFilterModal}
             accessibilityRole="button"
             accessibilityLabel="Lọc theo trạng thái">
-            <Ionicons name="funnel-outline" size={19} color={TEXT_DARK} />
+            <Ionicons name="funnel-outline" size={19} color={AppColors.textDark} />
             {selectedStatus !== null && <View style={styles.filterDot} />}
           </Pressable>
         </View>
@@ -309,7 +253,7 @@ export default function ReturnRequestsScreen() {
 
       {isLoading ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={BRAND_BLUE} />
+          <ActivityIndicator size="large" color={AppColors.brandBlue} />
           <Text style={styles.stateText}>Đang tải yêu cầu...</Text>
         </View>
       ) : errorMessage && items.length === 0 ? (
@@ -341,7 +285,7 @@ export default function ReturnRequestsScreen() {
                 void requestsQuery.refetch();
                 void countsQuery.refetch();
               }}
-              tintColor={BRAND_BLUE}
+              tintColor={AppColors.brandBlue}
             />
           }
           ListEmptyComponent={
@@ -353,7 +297,7 @@ export default function ReturnRequestsScreen() {
           ListFooterComponent={
             isLoadingMore ? (
               <View style={styles.footerLoader}>
-                <ActivityIndicator color={BRAND_BLUE} />
+                <ActivityIndicator color={AppColors.brandBlue} />
               </View>
             ) : undefined
           }
@@ -379,7 +323,7 @@ export default function ReturnRequestsScreen() {
                 style={({ pressed }) => [styles.modalCloseButton, pressed && styles.pressed]}
                 onPress={() => setFilterModalVisible(false)}
                 hitSlop={8}>
-                <Ionicons name="close" size={20} color={BRAND_BLUE} />
+                <Ionicons name="close" size={20} color={AppColors.brandBlue} />
               </Pressable>
             </View>
 
@@ -457,10 +401,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
@@ -498,7 +442,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     textAlign: 'center',
   },
   headerSpacer: {
@@ -527,14 +471,14 @@ const styles = StyleSheet.create({
   segmentedLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   segmentedLabelActive: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     fontWeight: '700',
   },
   activeCountBadge: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -549,7 +493,7 @@ const styles = StyleSheet.create({
   },
   inactiveCountText: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     fontWeight: '500',
   },
   searchFilterRow: {
@@ -571,7 +515,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     paddingVertical: 8,
   },
   filterButton: {
@@ -590,7 +534,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   listContent: {
     paddingHorizontal: 16,
@@ -630,7 +574,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   statusBadge: {
     paddingHorizontal: 10,
@@ -647,7 +591,7 @@ const styles = StyleSheet.create({
   },
   dateLine: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   centerState: {
     flex: 1,
@@ -658,7 +602,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
   },
   errorText: {
@@ -667,7 +611,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -690,7 +634,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 18,
@@ -718,7 +662,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalCloseButton: {
     width: 36,
@@ -763,11 +707,11 @@ const styles = StyleSheet.create({
   filterOptionLabel: {
     fontSize: 16,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   filterOptionCount: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   divider: {
@@ -785,8 +729,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   checkboxChecked: {
-    backgroundColor: BRAND_BLUE,
-    borderColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
+    borderColor: AppColors.brandBlue,
   },
   modalActions: {
     flexDirection: 'row',
@@ -803,13 +747,13 @@ const styles = StyleSheet.create({
   resetButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   applyButton: {
     flex: 1,
     height: 48,
     borderRadius: 24,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -830,12 +774,12 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 2,
   },
   detailValue: {
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     lineHeight: 22,
   },
   detailSpacing: {

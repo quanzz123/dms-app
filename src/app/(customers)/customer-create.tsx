@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { BirthDateModal } from '@/components/birth-date-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { useCreateCustomerMutation } from '@/mutations';
@@ -30,23 +31,8 @@ import { useLocationPickerQuery } from '@/queries';
 import { CustomerCreateFormValues, customerCreateSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
 import { DistrictItem, LocalImageAsset, LocationItem, WardItem } from '@/types';
+import { toIsoDate } from '@/utils/helpers';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
-
-function toIsoDate(ddmmyyyy: string): string | undefined {
-  const parts = ddmmyyyy.trim().split('/');
-  if (parts.length !== 3) {
-    return undefined;
-  }
-  const [dd, mm, yyyy] = parts;
-  if (!dd || !mm || !yyyy) {
-    return undefined;
-  }
-  return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
-}
 
 export default function CustomerCreateScreen() {
   const { session } = useAuth();
@@ -259,7 +245,7 @@ export default function CustomerCreateScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
           <Text style={styles.headerTitle}>Thêm khách mới</Text>
           <View style={styles.headerSpacer} />
@@ -287,7 +273,7 @@ export default function CustomerCreateScreen() {
                     contentFit="cover"
                   />
                 ) : (
-                  <Ionicons name="camera" size={26} color={BRAND_BLUE} />
+                  <Ionicons name="camera" size={26} color={AppColors.brandBlue} />
                 )}
               </View>
               <View style={styles.avatarPlusBadge}>
@@ -574,7 +560,7 @@ export default function CustomerCreateScreen() {
                 style={({ pressed }) => [styles.sheetCloseBtn, pressed && styles.pressed]}
                 onPress={() => setLocationModalLevel(null)}
                 hitSlop={8}>
-                <Ionicons name="close" size={20} color={BRAND_BLUE} />
+                <Ionicons name="close" size={20} color={AppColors.brandBlue} />
               </Pressable>
             </View>
 
@@ -681,7 +667,7 @@ export default function CustomerCreateScreen() {
 
             {locationsLoading ? (
               <View style={styles.sheetStateBox}>
-                <ActivityIndicator color={BRAND_BLUE} />
+                <ActivityIndicator color={AppColors.brandBlue} />
               </View>
             ) : locationsError ? (
               <View style={styles.sheetStateBox}>
@@ -731,7 +717,7 @@ export default function CustomerCreateScreen() {
                         {item.name}
                       </Text>
                       {selected && (
-                        <Ionicons name="checkmark" size={18} color={BRAND_BLUE} />
+                        <Ionicons name="checkmark" size={18} color={AppColors.brandBlue} />
                       )}
                     </Pressable>
                   );
@@ -780,10 +766,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
@@ -819,7 +805,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSpacer: {
     width: 40,
@@ -869,7 +855,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
@@ -878,7 +864,7 @@ const styles = StyleSheet.create({
   avatarLinkText: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   fieldLabel: {
     fontSize: 14,
@@ -895,7 +881,7 @@ const styles = StyleSheet.create({
     height: 50,
     paddingHorizontal: 16,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 16,
     ...cardShadow,
   },
@@ -905,7 +891,7 @@ const styles = StyleSheet.create({
     minHeight: 92,
     padding: 16,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 16,
     ...cardShadow,
   },
@@ -923,7 +909,7 @@ const styles = StyleSheet.create({
   selectRowLabel: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   selectRowRight: {
     flexDirection: 'row',
@@ -932,7 +918,7 @@ const styles = StyleSheet.create({
   },
   selectValueText: {
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   selectPlaceholderText: {
     color: '#9CA3AF',
@@ -957,10 +943,10 @@ const styles = StyleSheet.create({
   segmentedLabel: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   segmentedLabelActive: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     fontWeight: '700',
   },
   locationCard: {
@@ -979,7 +965,7 @@ const styles = StyleSheet.create({
   locationLabel: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   locationLabelDisabled: {
     color: '#9CA3AF',
@@ -992,12 +978,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   submitButton: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1027,7 +1013,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalInput: {
     backgroundColor: '#F3F4F6',
@@ -1035,7 +1021,7 @@ const styles = StyleSheet.create({
     height: 46,
     paddingHorizontal: 14,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalActions: {
     flexDirection: 'row',
@@ -1058,7 +1044,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
     borderRadius: 22,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1073,7 +1059,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheetContainer: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 18,
@@ -1101,7 +1087,7 @@ const styles = StyleSheet.create({
   sheetTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   sheetCloseBtn: {
     width: 36,
@@ -1129,7 +1115,7 @@ const styles = StyleSheet.create({
   breadcrumbText: {
     fontSize: 14,
     fontWeight: '500',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   breadcrumbTextActive: {
     fontWeight: '700',
@@ -1151,7 +1137,7 @@ const styles = StyleSheet.create({
   sheetSearchInput: {
     flex: 1,
     fontSize: 14,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     paddingVertical: 6,
   },
   sheetList: {
@@ -1167,10 +1153,10 @@ const styles = StyleSheet.create({
   },
   sheetRowText: {
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   sheetRowTextSelected: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontWeight: '600',
   },
   sheetStateBox: {
@@ -1184,6 +1170,6 @@ const styles = StyleSheet.create({
   },
   sheetEmptyText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
 });

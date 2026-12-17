@@ -17,40 +17,12 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useNotificationDetailQuery } from '@/queries';
 import { NotificationDetail } from '@/types';
+import { formatDateTime, formatFileSize } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
-
-function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mo = String(date.getMonth() + 1).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  return `${hh}:${mm} · ${dd}/${mo}/${yyyy}`;
-}
-
-function formatFileSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '';
-  }
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 function getHeaderIcon(item: NotificationDetail): {
   icon: keyof typeof Ionicons.glyphMap;
@@ -58,15 +30,15 @@ function getHeaderIcon(item: NotificationDetail): {
   categoryLabel: string;
 } {
   if (item.category === 'internal') {
-    return { icon: 'megaphone', bg: BRAND_BLUE, categoryLabel: 'Tin tức' };
+    return { icon: 'megaphone', bg: AppColors.brandBlue, categoryLabel: 'Tin tức' };
   }
   if (item.refType === 'return_request' || item.type.includes('return')) {
-    return { icon: 'refresh', bg: BRAND_BLUE, categoryLabel: 'Vận hành' };
+    return { icon: 'refresh', bg: AppColors.brandBlue, categoryLabel: 'Vận hành' };
   }
   if (item.refType === 'task' || item.type.includes('task')) {
     return { icon: 'clipboard', bg: '#F59E0B', categoryLabel: 'Vận hành' };
   }
-  return { icon: 'notifications', bg: BRAND_BLUE, categoryLabel: 'Vận hành' };
+  return { icon: 'notifications', bg: AppColors.brandBlue, categoryLabel: 'Vận hành' };
 }
 
 export default function NotificationDetailScreen() {
@@ -149,7 +121,7 @@ export default function NotificationDetailScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
           <Text style={styles.headerTitle}>Chi tiết thông báo</Text>
           <View style={styles.headerSpacer} />
@@ -158,7 +130,7 @@ export default function NotificationDetailScreen() {
 
       {isLoading && !detail ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={BRAND_BLUE} />
+          <ActivityIndicator size="large" color={AppColors.brandBlue} />
           <Text style={styles.stateText}>Đang tải thông báo...</Text>
         </View>
       ) : errorMessage && !detail ? (
@@ -183,7 +155,7 @@ export default function NotificationDetailScreen() {
                 setIsRefreshing(true);
                 loadDetail();
               }}
-              tintColor={BRAND_BLUE}
+              tintColor={AppColors.brandBlue}
             />
           }
           showsVerticalScrollIndicator={false}>
@@ -231,7 +203,7 @@ export default function NotificationDetailScreen() {
                       ]}
                       onPress={() => handleOpenAttachment(att.url)}>
                       <View style={styles.attachmentIcon}>
-                        <Ionicons name="document-text" size={18} color={BRAND_BLUE} />
+                        <Ionicons name="document-text" size={18} color={AppColors.brandBlue} />
                       </View>
                       <View style={styles.attachmentInfo}>
                         <Text style={styles.attachmentName} numberOfLines={1}>
@@ -241,7 +213,7 @@ export default function NotificationDetailScreen() {
                           {formatFileSize(att.fileSize)}
                         </Text>
                       </View>
-                      <Ionicons name="open-outline" size={18} color={BRAND_BLUE} />
+                      <Ionicons name="open-outline" size={18} color={AppColors.brandBlue} />
                     </Pressable>
                   );
                 })}
@@ -280,10 +252,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -318,7 +290,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSpacer: {
     width: 40,
@@ -353,17 +325,17 @@ const styles = StyleSheet.create({
   categoryLabel: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   timeText: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   titleText: {
     fontSize: 22,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 10,
     lineHeight: 29,
   },
@@ -382,7 +354,7 @@ const styles = StyleSheet.create({
   attachmentsLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   attachmentRow: {
     flexDirection: 'row',
@@ -406,11 +378,11 @@ const styles = StyleSheet.create({
   attachmentName: {
     fontSize: 14,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   attachmentSize: {
     fontSize: 12,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   imageAttachmentWrapper: {
@@ -425,7 +397,7 @@ const styles = StyleSheet.create({
   actionButton: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -443,7 +415,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   errorText: {
     fontSize: 14,
@@ -451,7 +423,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,

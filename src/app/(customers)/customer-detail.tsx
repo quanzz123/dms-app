@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { AddCustomerNoteModal } from '@/components/add-customer-note-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
@@ -28,10 +29,6 @@ import {
 } from '@/queries';
 import { formatVnd } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 export default function CustomerDetailScreen() {
   const { posCustomerId } = useLocalSearchParams<{ posCustomerId?: string }>();
@@ -114,7 +111,7 @@ export default function CustomerDetailScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
 
           <View style={styles.headerCenter}>
@@ -131,14 +128,14 @@ export default function CustomerDetailScreen() {
             onPress={handleCall}
             accessibilityRole="button"
             accessibilityLabel="Gọi điện">
-            <Ionicons name="call-outline" size={20} color={BRAND_BLUE} />
+            <Ionicons name="call-outline" size={20} color={AppColors.brandBlue} />
           </Pressable>
         </View>
       </SafeAreaView>
 
       {isLoading && !customer ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={BRAND_BLUE} />
+          <ActivityIndicator size="large" color={AppColors.brandBlue} />
           <Text style={styles.stateText}>Đang tải thông tin khách hàng...</Text>
         </View>
       ) : errorMessage && !customer ? (
@@ -163,7 +160,7 @@ export default function CustomerDetailScreen() {
                 setIsRefreshing(true);
                 loadCustomer();
               }}
-              tintColor={BRAND_BLUE}
+              tintColor={AppColors.brandBlue}
             />
           }
           showsVerticalScrollIndicator={false}>
@@ -232,7 +229,7 @@ export default function CustomerDetailScreen() {
 
             <View style={styles.metricRow}>
               <View style={styles.metricLeft}>
-                <View style={[styles.iconBox, { backgroundColor: BRAND_BLUE }]}>
+                <View style={[styles.iconBox, { backgroundColor: AppColors.brandBlue }]}>
                   <Ionicons name="stats-chart" size={16} color="#FFFFFF" />
                 </View>
                 <Text style={styles.metricLabel}>Tổng DT thuần</Text>
@@ -306,7 +303,7 @@ export default function CustomerDetailScreen() {
           <View style={styles.groupedCard}>
             <View style={styles.metricRow}>
               <View style={styles.metricLeft}>
-                <View style={[styles.iconBox, { backgroundColor: BRAND_BLUE }]}>
+                <View style={[styles.iconBox, { backgroundColor: AppColors.brandBlue }]}>
                   <Ionicons name="phone-portrait" size={17} color="#FFFFFF" />
                 </View>
                 <Text style={styles.metricLabel}>Lần đăng nhập</Text>
@@ -352,10 +349,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -395,11 +392,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerCode: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   scroll: {
@@ -438,12 +435,12 @@ const styles = StyleSheet.create({
   phoneText: {
     fontSize: 15,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   addressText: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     lineHeight: 22,
   },
   divider: {
@@ -459,13 +456,13 @@ const styles = StyleSheet.create({
   },
   debtLabel: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 6,
   },
   debtValue: {
     fontSize: 30,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   overdueBanner: {
     flexDirection: 'row',
@@ -496,7 +493,7 @@ const styles = StyleSheet.create({
   seeAllText: {
     fontSize: 13,
     fontWeight: '600',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   sectionTitle: {
     fontSize: 14,
@@ -507,7 +504,7 @@ const styles = StyleSheet.create({
   addLinkText: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     marginBottom: 8,
   },
   metricRow: {
@@ -525,17 +522,17 @@ const styles = StyleSheet.create({
   metricLabel: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   metricSub: {
     fontSize: 12,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   metricValue: {
     fontSize: 16,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   simpleCard: {
     backgroundColor: '#FFFFFF',
@@ -570,19 +567,19 @@ const styles = StyleSheet.create({
   noteContent: {
     fontSize: 14,
     lineHeight: 20,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   noteAuthor: {
     fontSize: 12,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   mutedText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   mutedValue: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   centerState: {
     flex: 1,
@@ -593,7 +590,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   errorText: {
     fontSize: 14,
@@ -601,7 +598,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,

@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useCheckInVisitMutation } from '@/mutations';
 import {
@@ -30,38 +31,9 @@ import {
 } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
 import { LocalImageAsset, RouteDayStop, VisitSettings } from '@/types';
+import { formatDistance } from '@/utils/format';
+import { getDistanceMeters } from '@/utils/helpers';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
-
-function formatDistance(meters: number): string {
-  if (meters >= 1000) {
-    const km = meters / 1000;
-    return `${km.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
-  }
-  return `${meters}m`;
-}
-
-function getDistanceMeters(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
-): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const R = 6371000;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-}
 
 export default function CheckInScreen() {
   const { stopData, totalStops } = useLocalSearchParams<{
@@ -382,7 +354,7 @@ export default function CheckInScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
 
           <View style={styles.headerCenter}>
@@ -504,7 +476,7 @@ export default function CheckInScreen() {
                           {reason.name}
                         </Text>
                         {selected && (
-                          <Ionicons name="checkmark" size={18} color={BRAND_BLUE} />
+                          <Ionicons name="checkmark" size={18} color={AppColors.brandBlue} />
                         )}
                       </Pressable>
                     </React.Fragment>
@@ -551,7 +523,7 @@ export default function CheckInScreen() {
           <View style={styles.infoCard}>
             <View style={styles.infoRow}>
               <View style={styles.infoLeft}>
-                <View style={[styles.smallIconBox, { backgroundColor: BRAND_BLUE }]}>
+                <View style={[styles.smallIconBox, { backgroundColor: AppColors.brandBlue }]}>
                   <Ionicons name="calendar" size={17} color="#FFFFFF" />
                 </View>
                 <Text style={styles.infoLabel}>Lần ghé gần nhất</Text>
@@ -603,7 +575,7 @@ export default function CheckInScreen() {
                 <Pressable
                   style={({ pressed }) => [styles.addPhotoTile, pressed && styles.pressed]}
                   onPress={handleAddPhoto}>
-                  <Ionicons name="camera-outline" size={24} color={BRAND_BLUE} />
+                  <Ionicons name="camera-outline" size={24} color={AppColors.brandBlue} />
                   <Text style={styles.addPhotoText}>Chụp ảnh</Text>
                 </Pressable>
               )}
@@ -676,10 +648,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -719,11 +691,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   headerSpacer: {
@@ -764,14 +736,14 @@ const styles = StyleSheet.create({
   gpsTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   gpsTitleWarning: {
     color: '#92400E',
   },
   gpsSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     lineHeight: 18,
   },
   reasonsCard: {
@@ -793,10 +765,10 @@ const styles = StyleSheet.create({
   reasonText: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   reasonTextSelected: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontWeight: '600',
   },
   warningBanner: {
@@ -846,7 +818,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   noteLinkRight: {
     flexDirection: 'row',
@@ -855,7 +827,7 @@ const styles = StyleSheet.create({
   },
   noteLinkCount: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   sectionLabel: {
     fontSize: 14,
@@ -884,12 +856,12 @@ const styles = StyleSheet.create({
   infoLabel: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   infoValue: {
     fontSize: 15,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   divider: {
     height: 1,
@@ -948,7 +920,7 @@ const styles = StyleSheet.create({
   addPhotoText: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   noteInput: {
     backgroundColor: '#FFFFFF',
@@ -956,7 +928,7 @@ const styles = StyleSheet.create({
     padding: 16,
     minHeight: 108,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     ...cardShadow,
   },
   charCounter: {
@@ -970,7 +942,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   checkinButton: {
     flexDirection: 'row',
@@ -979,7 +951,7 @@ const styles = StyleSheet.create({
     gap: 8,
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   checkinButtonDisabled: {
     backgroundColor: '#93C5FD',

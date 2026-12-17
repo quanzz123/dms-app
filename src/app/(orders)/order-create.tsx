@@ -24,6 +24,7 @@ import {
   OrderProductPickerModal,
   SelectedProductEntry,
 } from '@/components/order-product-picker-modal';
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useCreateOrderMutation } from '@/mutations';
 import {
@@ -36,10 +37,6 @@ import { useAppUiStore, useOrderDraftStore } from '@/stores';
 import { CustomerItem, PriceBookItem, ProductItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 interface CartLine {
   product: ProductItem;
@@ -289,7 +286,7 @@ export default function OrderCreateScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
 
           <View style={styles.headerCenter}>
@@ -321,7 +318,7 @@ export default function OrderCreateScreen() {
                 setCustomerPickerVisible(true);
               }
             }}>
-            <View style={[styles.iconBox, { backgroundColor: BRAND_BLUE }]}>
+            <View style={[styles.iconBox, { backgroundColor: AppColors.brandBlue }]}>
               <Ionicons name="person" size={17} color="#FFFFFF" />
             </View>
             <View style={styles.customerInfoCol}>
@@ -367,7 +364,7 @@ export default function OrderCreateScreen() {
             style={({ pressed }) => [styles.addProductsBtn, pressed && styles.pressed]}
             onPress={() => setProductModalVisible(true)}>
             <Text style={styles.addProductsText}>Thêm sản phẩm</Text>
-            <Ionicons name="chevron-forward" size={16} color={BRAND_BLUE} />
+            <Ionicons name="chevron-forward" size={16} color={AppColors.brandBlue} />
           </Pressable>
         </View>
 
@@ -406,13 +403,13 @@ export default function OrderCreateScreen() {
                         <Pressable
                           style={styles.qtyBtn}
                           onPress={() => updateProductQty(line.product, -1)}>
-                          <Ionicons name="remove" size={16} color={TEXT_DARK} />
+                          <Ionicons name="remove" size={16} color={AppColors.textDark} />
                         </Pressable>
                         <Text style={styles.qtyValue}>{line.quantity}</Text>
                         <Pressable
                           style={styles.qtyBtn}
                           onPress={() => updateProductQty(line.product, 1)}>
-                          <Ionicons name="add" size={16} color={BRAND_BLUE} />
+                          <Ionicons name="add" size={16} color={AppColors.brandBlue} />
                         </Pressable>
                       </View>
                       <Text style={styles.lineTotal}>{formatVnd(lineTotal)}</Text>
@@ -494,7 +491,7 @@ export default function OrderCreateScreen() {
                 onPress={() => setCustomerPickerVisible(false)}
                 accessibilityRole="button"
                 accessibilityLabel="Đóng">
-                <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+                <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
               </Pressable>
 
               <Text style={styles.pickerHeaderTitle}>Chọn khách hàng</Text>
@@ -507,7 +504,7 @@ export default function OrderCreateScreen() {
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="Thêm khách hàng mới">
-                <Ionicons name="add" size={22} color={BRAND_BLUE} />
+                <Ionicons name="add" size={22} color={AppColors.brandBlue} />
               </Pressable>
             </View>
 
@@ -533,7 +530,7 @@ export default function OrderCreateScreen() {
 
           {customersPickerQuery.isPending ? (
             <View style={styles.modalLoadingBox}>
-              <ActivityIndicator size="large" color={BRAND_BLUE} />
+              <ActivityIndicator size="large" color={AppColors.brandBlue} />
             </View>
           ) : (
             <FlatList
@@ -599,7 +596,7 @@ export default function OrderCreateScreen() {
                       hitSlop={6}
                       accessibilityRole="button"
                       accessibilityLabel={`Gọi ${item.fullName}`}>
-                      <Ionicons name="call-outline" size={18} color={BRAND_BLUE} />
+                      <Ionicons name="call-outline" size={18} color={AppColors.brandBlue} />
                     </Pressable>
                   ) : null}
                 </Pressable>
@@ -615,7 +612,7 @@ export default function OrderCreateScreen() {
               ListFooterComponent={
                 customersPickerQuery.isFetchingNextPage ? (
                   <View style={styles.modalLoadingBox}>
-                    <ActivityIndicator color={BRAND_BLUE} />
+                    <ActivityIndicator color={AppColors.brandBlue} />
                   </View>
                 ) : undefined
               }
@@ -644,13 +641,13 @@ export default function OrderCreateScreen() {
                 style={({ pressed }) => [styles.modalCloseBtn, pressed && styles.pressed]}
                 onPress={() => setPriceBookModalVisible(false)}
                 hitSlop={8}>
-                <Ionicons name="close" size={18} color={BRAND_BLUE} />
+                <Ionicons name="close" size={18} color={AppColors.brandBlue} />
               </Pressable>
             </View>
 
             {isLoadingPriceBooks ? (
               <View style={styles.modalLoader}>
-                <ActivityIndicator size="small" color={BRAND_BLUE} />
+                <ActivityIndicator size="small" color={AppColors.brandBlue} />
                 <Text style={styles.modalLoaderText}>Đang tải bảng giá...</Text>
               </View>
             ) : (
@@ -666,7 +663,7 @@ export default function OrderCreateScreen() {
                     }}>
                     <Text style={styles.priceBookOptionText}>Bảng giá chung</Text>
                     {selectedPriceBook === null && (
-                      <Ionicons name="checkmark" size={20} color={BRAND_BLUE} />
+                      <Ionicons name="checkmark" size={20} color={AppColors.brandBlue} />
                     )}
                   </Pressable>
 
@@ -688,7 +685,7 @@ export default function OrderCreateScreen() {
                             )}
                           </View>
                           {isSelected && (
-                            <Ionicons name="checkmark" size={20} color={BRAND_BLUE} />
+                            <Ionicons name="checkmark" size={20} color={AppColors.brandBlue} />
                           )}
                         </Pressable>
                       </React.Fragment>
@@ -729,7 +726,7 @@ export default function OrderCreateScreen() {
                   if (!isSubmitting) setSubmitModalVisible(false);
                 }}
                 hitSlop={8}>
-                <Ionicons name="close" size={18} color={BRAND_BLUE} />
+                <Ionicons name="close" size={18} color={AppColors.brandBlue} />
               </Pressable>
             </View>
 
@@ -809,10 +806,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -852,11 +849,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   headerSpacer: {
@@ -897,11 +894,11 @@ const styles = StyleSheet.create({
   customerName: {
     fontSize: 16,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   customerMeta: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   debtText: {
     color: '#B91C1C',
@@ -910,7 +907,7 @@ const styles = StyleSheet.create({
   priceBookLabel: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     flex: 1,
   },
   priceBookRight: {
@@ -920,7 +917,7 @@ const styles = StyleSheet.create({
   },
   priceBookValue: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     maxWidth: 160,
   },
   divider: {
@@ -941,12 +938,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   sectionCount: {
     fontSize: 16,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   addProductsBtn: {
     flexDirection: 'row',
@@ -956,7 +953,7 @@ const styles = StyleSheet.create({
   addProductsText: {
     fontSize: 15,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   emptyCard: {
     backgroundColor: '#FFFFFF',
@@ -979,11 +976,11 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   emptySub: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -1007,11 +1004,11 @@ const styles = StyleSheet.create({
   cartName: {
     fontSize: 15,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   cartMeta: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   qtyColumn: {
     alignItems: 'flex-end',
@@ -1020,7 +1017,7 @@ const styles = StyleSheet.create({
   qtyStepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderRadius: 999,
     paddingHorizontal: 4,
     paddingVertical: 2,
@@ -1039,15 +1036,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 14,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   lineTotal: {
     fontSize: 14,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   bottomBar: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
@@ -1060,12 +1057,12 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   totalValue: {
     fontSize: 22,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   ctaRow: {
     flexDirection: 'row',
@@ -1085,13 +1082,13 @@ const styles = StyleSheet.create({
     color: '#9CA3AF',
   },
   draftTextActive: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   submitBtn: {
     flex: 1,
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1119,7 +1116,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
   modalSheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 16,
@@ -1147,7 +1144,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalCloseBtn: {
     width: 34,
@@ -1166,7 +1163,7 @@ const styles = StyleSheet.create({
   },
   modalLoaderText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   modalScroll: {
     flexGrow: 0,
@@ -1191,18 +1188,18 @@ const styles = StyleSheet.create({
   priceBookOptionText: {
     fontSize: 16,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   inactiveTag: {
     fontSize: 12,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   pickerRoot: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   pickerSafeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
@@ -1215,7 +1212,7 @@ const styles = StyleSheet.create({
   pickerHeaderTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   customerSearchPill: {
     flexDirection: 'row',
@@ -1230,7 +1227,7 @@ const styles = StyleSheet.create({
   customerSearchInput: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     paddingVertical: 8,
   },
   customerPickList: {
@@ -1256,7 +1253,7 @@ const styles = StyleSheet.create({
   customerPickName: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   customerPickCodeRow: {
     flexDirection: 'row',
@@ -1267,7 +1264,7 @@ const styles = StyleSheet.create({
   customerPickCode: {
     fontSize: 13,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   customerDebtBadge: {
     backgroundColor: '#FEE2E2',
@@ -1282,7 +1279,7 @@ const styles = StyleSheet.create({
   },
   customerPickPhone: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   customerCallBtn: {
     width: 40,
@@ -1294,7 +1291,7 @@ const styles = StyleSheet.create({
   },
   customerEmptyText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 8,
   },
   modalLoadingBox: {
@@ -1318,24 +1315,24 @@ const styles = StyleSheet.create({
   },
   submitSummaryLabel: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   submitSummaryValue: {
     flex: 1,
     textAlign: 'right',
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   submitSummaryTotal: {
     fontSize: 15,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   submitNoteLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 8,
     marginLeft: 4,
   },
@@ -1345,7 +1342,7 @@ const styles = StyleSheet.create({
     minHeight: 100,
     padding: 14,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     ...cardShadow,
   },
   submitNoteCounter: {
@@ -1358,7 +1355,7 @@ const styles = StyleSheet.create({
   sendOrderBtn: {
     height: 50,
     borderRadius: 999,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

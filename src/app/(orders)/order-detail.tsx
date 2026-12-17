@@ -14,38 +14,14 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SALE_ORDER_STATUS_MAP } from '@/constants/status';
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useOrderDetailQuery } from '@/queries';
 import { SaleOrderStatus } from '@/types';
-import { formatVnd } from '@/utils/format';
+import { formatDateTime, formatVnd } from '@/utils/format';
+import { resolvePersonName } from '@/utils/helpers';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
-
-const STATUS_META: Record<
-  SaleOrderStatus,
-  { label: string; bg: string; text: string }
-> = {
-  draft: { label: 'Đơn tạm', bg: '#F1F5F9', text: '#64748B' },
-  in_progress: { label: 'Đang xử lý', bg: '#E5F1FB', text: BRAND_BLUE },
-  completed: { label: 'Hoàn thành', bg: '#D1FAE5', text: '#059669' },
-  cancelled: { label: 'Đã hủy', bg: '#FEE2E2', text: '#DC2626' },
-  undeliverable: { label: 'Không giao được', bg: '#FEF3C7', text: '#B45309' },
-};
-
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mo = String(date.getMonth() + 1).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  return `${hh}:${mm} · ${dd}/${mo}/${yyyy}`;
-}
 
 function formatSaleChannel(channel: string | null | undefined): string {
   if (!channel) return 'Kênh khác';
@@ -56,14 +32,6 @@ function formatSaleChannel(channel: string | null | undefined): string {
   if (lower === 'app') return 'App';
   if (lower === 'other') return 'Kênh khác';
   return channel;
-}
-
-function resolvePersonName(
-  person: { id?: number; fullName?: string; name?: string } | string | null | undefined,
-): string | null {
-  if (!person) return null;
-  if (typeof person === 'string') return person.trim() || null;
-  return person.fullName?.trim() || person.name?.trim() || null;
 }
 
 export default function OrderDetailScreen() {
@@ -106,7 +74,7 @@ export default function OrderDetailScreen() {
   }, [accessToken, posInvoiceId, detailQuery]);
 
   const effectiveStatus = detail?.status ?? paramStatus;
-  const statusMeta = effectiveStatus ? STATUS_META[effectiveStatus] : null;
+  const statusMeta = effectiveStatus ? SALE_ORDER_STATUS_MAP[effectiveStatus] : null;
   const headerCode = detail?.code ?? paramCode ?? '';
 
   const customerId = detail?.customer?.posCustomerId ?? null;
@@ -150,7 +118,7 @@ export default function OrderDetailScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
 
           <View style={styles.headerCenter}>
@@ -166,7 +134,7 @@ export default function OrderDetailScreen() {
 
       {isLoading && !detail ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={BRAND_BLUE} />
+          <ActivityIndicator size="large" color={AppColors.brandBlue} />
           <Text style={styles.stateText}>Đang tải chi tiết đơn...</Text>
         </View>
       ) : errorMessage && !detail ? (
@@ -190,20 +158,20 @@ export default function OrderDetailScreen() {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => void handleRefresh()}
-              tintColor={BRAND_BLUE}
+              tintColor={AppColors.brandBlue}
             />
           }
           showsVerticalScrollIndicator={false}>
           {/* Status & Created At Card */}
           <View style={styles.groupedCard}>
             <View style={styles.infoRow}>
-              <View style={[styles.iconBox, { backgroundColor: BRAND_BLUE }]}>
+              <View style={[styles.iconBox, { backgroundColor: AppColors.brandBlue }]}>
                 <Ionicons name="time" size={16} color="#FFFFFF" />
               </View>
               <Text style={styles.infoLabel}>Trạng thái</Text>
               {statusMeta ? (
-                <View style={[styles.statusBadge, { backgroundColor: statusMeta.bg }]}>
-                  <Text style={[styles.statusBadgeText, { color: statusMeta.text }]}>
+                <View style={[styles.statusBadge, { backgroundColor: statusMeta.badgeBg }]}>
+                  <Text style={[styles.statusBadgeText, { color: statusMeta.badgeText }]}>
                     {statusMeta.label}
                   </Text>
                 </View>
@@ -219,7 +187,7 @@ export default function OrderDetailScreen() {
                 <Ionicons name="calendar" size={16} color="#FFFFFF" />
               </View>
               <Text style={styles.infoLabel}>Tạo lúc</Text>
-              <Text style={styles.infoValue}>{formatDateTime(detail.createdAt)}</Text>
+              <Text style={styles.infoValue}>{formatDateTime(detail.createdAt, '—')}</Text>
             </View>
           </View>
 
@@ -239,7 +207,7 @@ export default function OrderDetailScreen() {
                   params: { posCustomerId: String(customerId) },
                 });
               }}>
-              <View style={[styles.iconBox, { backgroundColor: BRAND_BLUE }]}>
+              <View style={[styles.iconBox, { backgroundColor: AppColors.brandBlue }]}>
                 <Ionicons name="person" size={16} color="#FFFFFF" />
               </View>
               <View style={styles.customerInfo}>
@@ -441,10 +409,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -484,11 +452,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   headerSpacer: {
@@ -506,7 +474,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   errorText: {
     fontSize: 14,
@@ -515,7 +483,7 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     marginTop: 4,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 999,
@@ -535,7 +503,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 18,
     marginBottom: 8,
     marginLeft: 4,
@@ -567,11 +535,11 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   infoValue: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     fontWeight: '500',
   },
   statusBadge: {
@@ -596,11 +564,11 @@ const styles = StyleSheet.create({
   customerName: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   customerMeta: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   addressRow: {
     flexDirection: 'row',
@@ -612,7 +580,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     lineHeight: 21,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   itemRow: {
     paddingVertical: 14,
@@ -628,7 +596,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   promoBadge: {
     backgroundColor: '#FEF3C7',
@@ -644,7 +612,7 @@ const styles = StyleSheet.create({
   itemNote: {
     fontSize: 13,
     lineHeight: 19,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   itemPriceRow: {
     flexDirection: 'row',
@@ -654,12 +622,12 @@ const styles = StyleSheet.create({
   },
   itemQtyPrice: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   itemLineTotal: {
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   paymentRow: {
     flexDirection: 'row',
@@ -669,12 +637,12 @@ const styles = StyleSheet.create({
   },
   paymentLabel: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   paymentValue: {
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   paymentDiscount: {
     fontSize: 15,
@@ -684,7 +652,7 @@ const styles = StyleSheet.create({
   paymentTotalValue: {
     fontSize: 17,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   noteRow: {
     flexDirection: 'row',
@@ -699,7 +667,7 @@ const styles = StyleSheet.create({
   noteText: {
     fontSize: 14,
     lineHeight: 20,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   returnRow: {
     paddingVertical: 12,
@@ -713,15 +681,15 @@ const styles = StyleSheet.create({
   returnCode: {
     fontSize: 14,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   returnStatus: {
     fontSize: 12,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   returnContent: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
 });

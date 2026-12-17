@@ -12,14 +12,17 @@ import {
   View,
 } from 'react-native';
 
+import {
+  SALE_ORDER_SOURCE_OPTIONS as SOURCE_ITEMS,
+  SALE_ORDER_STATUS_OPTIONS as STATUS_ITEMS,
+} from '@/constants/status';
+import { AppColors } from '@/constants/theme';
 import { BirthDateModal } from '@/components/birth-date-modal';
 import { useSaleOrderFiltersQuery } from '@/queries';
 import { SaleOrderSource, SaleOrderStatus } from '@/types';
+import { formatYmd } from '@/utils/format';
+import { toIsoDate as toIsoYmd } from '@/utils/helpers';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 export type OrderDatePreset =
   | 'all'
@@ -57,45 +60,6 @@ const DATE_PRESETS: { key: OrderDatePreset; label: string }[] = [
   { key: 'lastMonth', label: 'Tháng trước' },
   { key: 'custom', label: 'Tuỳ chọn ngày' },
 ];
-
-const STATUS_ITEMS: {
-  key: SaleOrderStatus;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconBg: string;
-}[] = [
-  { key: 'draft', label: 'Đơn tạm', icon: 'pencil', iconBg: '#94A3B8' },
-  { key: 'in_progress', label: 'Đang xử lý', icon: 'time', iconBg: BRAND_BLUE },
-  { key: 'completed', label: 'Hoàn thành', icon: 'checkmark-circle', iconBg: '#10B981' },
-  { key: 'cancelled', label: 'Đã huỷ', icon: 'close-circle', iconBg: '#EF4444' },
-  { key: 'undeliverable', label: 'Không giao được', icon: 'car', iconBg: '#F59E0B' },
-];
-
-const SOURCE_ITEMS: {
-  key: SaleOrderSource;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconBg: string;
-}[] = [
-  { key: 'dms', label: 'DMS', icon: 'phone-portrait', iconBg: BRAND_BLUE },
-  { key: 'pos', label: 'POS', icon: 'storefront', iconBg: '#6366F1' },
-  { key: 'app', label: 'App', icon: 'cart', iconBg: '#10B981' },
-];
-
-function formatYmd(date: Date): string {
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
-}
-
-function toIsoYmd(ddmmyyyy: string): string | undefined {
-  const parts = ddmmyyyy.trim().split('/');
-  if (parts.length !== 3) return undefined;
-  const [dd, mm, yyyy] = parts;
-  if (!dd || !mm || !yyyy || yyyy.length !== 4) return undefined;
-  return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
-}
 
 /**
  * Resolves the selected date preset into YYYY-MM-DD bounds for GET /orders/sale.
@@ -235,7 +199,7 @@ export function OrderFilterModal({
                 style={styles.circleBtn}
                 onPress={() => setPickingCreators(false)}
                 hitSlop={8}>
-                <Ionicons name="chevron-back" size={18} color={BRAND_BLUE} />
+                <Ionicons name="chevron-back" size={18} color={AppColors.brandBlue} />
               </Pressable>
             ) : (
               <View style={styles.headerSpacer} />
@@ -244,7 +208,7 @@ export function OrderFilterModal({
               {pickingCreators ? 'Chọn người tạo' : 'Lọc đơn hàng'}
             </Text>
             <Pressable style={styles.circleBtn} onPress={onClose} hitSlop={8}>
-              <Ionicons name="close" size={18} color={BRAND_BLUE} />
+              <Ionicons name="close" size={18} color={AppColors.brandBlue} />
             </Pressable>
           </View>
 
@@ -274,7 +238,7 @@ export function OrderFilterModal({
                 contentContainerStyle={styles.scrollContent}>
                 {filtersQuery.isPending ? (
                   <View style={styles.stateBox}>
-                    <ActivityIndicator color={BRAND_BLUE} />
+                    <ActivityIndicator color={AppColors.brandBlue} />
                     <Text style={styles.stateText}>Đang tải danh sách nhân viên...</Text>
                   </View>
                 ) : filteredStaffList.length === 0 ? (
@@ -341,7 +305,7 @@ export function OrderFilterModal({
                         }>
                         <Text style={styles.rowLabel}>{preset.label}</Text>
                         {selected ? (
-                          <Ionicons name="checkmark" size={18} color={BRAND_BLUE} />
+                          <Ionicons name="checkmark" size={18} color={AppColors.brandBlue} />
                         ) : null}
                       </Pressable>
                     </View>
@@ -354,7 +318,7 @@ export function OrderFilterModal({
                   <Pressable
                     style={({ pressed }) => [styles.row, pressed && styles.pressed]}
                     onPress={() => setDatePickerTarget('from')}>
-                    <View style={[styles.iconBox, { backgroundColor: BRAND_BLUE }]}>
+                    <View style={[styles.iconBox, { backgroundColor: AppColors.brandBlue }]}>
                       <Ionicons name="calendar" size={16} color="#FFFFFF" />
                     </View>
                     <Text style={styles.rowLabel}>Từ ngày</Text>
@@ -439,7 +403,7 @@ export function OrderFilterModal({
                         onPress={() => toggleSource(item.key)}>
                         <View
                           style={[styles.iconBox, { backgroundColor: item.iconBg }]}>
-                          <Ionicons name={item.icon} size={16} color="#FFFFFF" />
+                          <Ionicons name={item.solidIcon} size={16} color="#FFFFFF" />
                         </View>
                         <Text style={styles.rowLabel}>{item.label}</Text>
                         <View
@@ -551,7 +515,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
   sheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '88%',
@@ -579,7 +543,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   circleBtn: {
     width: 34,
@@ -595,7 +559,7 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontSize: 12,
     fontWeight: '600',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     letterSpacing: 0.4,
     marginTop: 16,
     marginBottom: 8,
@@ -621,7 +585,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   iconBox: {
     width: 30,
@@ -641,12 +605,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxChecked: {
-    borderColor: BRAND_BLUE,
-    backgroundColor: BRAND_BLUE,
+    borderColor: AppColors.brandBlue,
+    backgroundColor: AppColors.brandBlue,
   },
   creatorValue: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   creatorSearchPill: {
     flexDirection: 'row',
@@ -663,17 +627,17 @@ const styles = StyleSheet.create({
   creatorSearchInput: {
     flex: 1,
     fontSize: 14,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   customDateCard: {
     marginTop: 12,
   },
   dateValueText: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   dateValueTextActive: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     fontWeight: '500',
   },
   stateBox: {
@@ -683,7 +647,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   footerRow: {
     flexDirection: 'row',
@@ -701,13 +665,13 @@ const styles = StyleSheet.create({
   clearBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   applyBtn: {
     flex: 1,
     height: 48,
     borderRadius: 999,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -25,66 +25,20 @@ import {
   OrderFilterState,
   resolveOrderDateRange,
 } from '@/components/order-filter-modal';
+import {
+  SALE_ORDER_SOURCE_MAP as SOURCE_META_MAP,
+  SALE_ORDER_STATUS_MAP as STATUS_META_MAP,
+} from '@/constants/status';
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
 import { useSaleOrdersInfiniteQuery } from '@/queries';
 import { OrderDraft, useOrderDraftStore } from '@/stores';
-import {
-  SaleOrderItem,
-  SaleOrderSource,
-  SaleOrderStatus,
-} from '@/types';
-import { formatVnd } from '@/utils/format';
+import { SaleOrderItem } from '@/types';
+import { formatDateTime, formatShortDateTime, formatVnd } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 type OrdersTab = 'draft' | 'system';
-
-const STATUS_OPTIONS: {
-  key: SaleOrderStatus;
-  label: string;
-  bg: string;
-  text: string;
-}[] = [
-  { key: 'draft', label: 'Đơn tạm', bg: '#F1F5F9', text: '#64748B' },
-  { key: 'in_progress', label: 'Đang xử lý', bg: '#E5F1FB', text: BRAND_BLUE },
-  { key: 'completed', label: 'Hoàn thành', bg: '#D1FAE5', text: '#059669' },
-  { key: 'cancelled', label: 'Đã hủy', bg: '#FEE2E2', text: '#DC2626' },
-  { key: 'undeliverable', label: 'Không giao được', bg: '#FEF3C7', text: '#B45309' },
-];
-
-const STATUS_META_MAP: Record<
-  SaleOrderStatus,
-  { label: string; bg: string; text: string }
-> = {
-  draft: STATUS_OPTIONS[0],
-  in_progress: STATUS_OPTIONS[1],
-  completed: STATUS_OPTIONS[2],
-  cancelled: STATUS_OPTIONS[3],
-  undeliverable: STATUS_OPTIONS[4],
-};
-
-const SOURCE_OPTIONS: {
-  key: SaleOrderSource;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-}[] = [
-  { key: 'dms', label: 'DMS', icon: 'phone-portrait-outline' },
-  { key: 'pos', label: 'POS', icon: 'storefront-outline' },
-  { key: 'app', label: 'App', icon: 'apps-outline' },
-];
-
-const SOURCE_META_MAP: Record<
-  SaleOrderSource,
-  { label: string; icon: keyof typeof Ionicons.glyphMap }
-> = {
-  dms: SOURCE_OPTIONS[0],
-  pos: SOURCE_OPTIONS[1],
-  app: SOURCE_OPTIONS[2],
-};
 
 function SleepingCartIllustration() {
   return (
@@ -129,27 +83,6 @@ function SadBoxIllustration() {
       </View>
     </View>
   );
-}
-
-function formatDraftTime(timestamp: number): string {
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return '';
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mo = String(date.getMonth() + 1).padStart(2, '0');
-  return `${hh}:${mm} · ${dd}/${mo}`;
-}
-
-function formatOrderDateTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mo = String(date.getMonth() + 1).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  return `${hh}:${mm} · ${dd}/${mo}/${yyyy}`;
 }
 
 export default function OrdersScreen() {
@@ -327,7 +260,7 @@ export default function OrdersScreen() {
             <Text style={styles.draftMetaText}>
               {totalQty} sản phẩm · {item.priceBook?.name ?? 'Bảng giá chung'}
             </Text>
-            <Text style={styles.draftTimeText}>{formatDraftTime(item.updatedAt)}</Text>
+            <Text style={styles.draftTimeText}>{formatShortDateTime(item.updatedAt)}</Text>
           </View>
 
           <View style={styles.draftFooter}>
@@ -367,8 +300,8 @@ export default function OrdersScreen() {
           <Text style={styles.orderCustomerName} numberOfLines={1}>
             {item.customerName || 'Khách lẻ'}
           </Text>
-          <View style={[styles.statusBadge, { backgroundColor: statusMeta.bg }]}>
-            <Text style={[styles.statusBadgeText, { color: statusMeta.text }]}>
+          <View style={[styles.statusBadge, { backgroundColor: statusMeta.badgeBg }]}>
+            <Text style={[styles.statusBadgeText, { color: statusMeta.badgeText }]}>
               {statusMeta.label}
             </Text>
           </View>
@@ -378,14 +311,14 @@ export default function OrdersScreen() {
 
         <View style={styles.orderMetaLine}>
           <View style={styles.orderTimeWrap}>
-            <Ionicons name="time-outline" size={15} color={BRAND_BLUE} />
+            <Ionicons name="time-outline" size={15} color={AppColors.brandBlue} />
             <Text style={styles.orderTimeText}>
-              {formatOrderDateTime(item.completedAt ?? item.createdAt)}
+              {formatDateTime(item.completedAt ?? item.createdAt)}
             </Text>
           </View>
 
           <View style={styles.orderSourceWrap}>
-            <Ionicons name={sourceMeta.icon} size={15} color={BRAND_BLUE} />
+            <Ionicons name={sourceMeta.icon} size={15} color={AppColors.brandBlue} />
             <Text style={styles.orderSourceText}>{sourceMeta.label}</Text>
           </View>
         </View>
@@ -502,7 +435,7 @@ export default function OrdersScreen() {
               onPress={openFilterModal}
               accessibilityRole="button"
               accessibilityLabel="Lọc đơn hàng">
-              <Ionicons name="funnel-outline" size={19} color={BRAND_BLUE} />
+              <Ionicons name="funnel-outline" size={19} color={AppColors.brandBlue} />
               {hasActiveFilters && <View style={styles.filterDot} />}
             </Pressable>
           )}
@@ -538,7 +471,7 @@ export default function OrdersScreen() {
           )
         ) : isSystemLoading ? (
           <View style={styles.centerState}>
-            <ActivityIndicator size="large" color={BRAND_BLUE} />
+            <ActivityIndicator size="large" color={AppColors.brandBlue} />
             <Text style={styles.stateText}>Đang tải đơn hàng...</Text>
           </View>
         ) : systemErrorMessage && systemOrders.length === 0 ? (
@@ -579,13 +512,13 @@ export default function OrdersScreen() {
               <RefreshControl
                 refreshing={isSystemRefreshing}
                 onRefresh={() => void saleOrdersQuery.refetch()}
-                tintColor={BRAND_BLUE}
+                tintColor={AppColors.brandBlue}
               />
             }
             ListEmptyComponent={
               <View style={styles.emptyCard}>
                 <View style={styles.systemEmptyIcon}>
-                  <Ionicons name="receipt-outline" size={34} color={BRAND_BLUE} />
+                  <Ionicons name="receipt-outline" size={34} color={AppColors.brandBlue} />
                 </View>
                 <Text style={styles.emptyTitle}>Chưa có đơn hệ thống</Text>
                 <Text style={styles.emptySubtitle}>
@@ -598,7 +531,7 @@ export default function OrdersScreen() {
             ListFooterComponent={
               isSystemLoadingMore ? (
                 <View style={styles.footerLoader}>
-                  <ActivityIndicator color={BRAND_BLUE} />
+                  <ActivityIndicator color={AppColors.brandBlue} />
                 </View>
               ) : undefined
             }
@@ -692,7 +625,7 @@ const cardShadow = Platform.select({
 
 const ctaShadow = Platform.select({
   ios: {
-    shadowColor: BRAND_BLUE,
+    shadowColor: AppColors.brandBlue,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 12,
@@ -708,10 +641,10 @@ const ctaShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
@@ -732,7 +665,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 28,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 14,
   },
   segmentTrack: {
@@ -758,10 +691,10 @@ const styles = StyleSheet.create({
   segmentLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   segmentLabelActive: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     fontWeight: '700',
   },
   countPill: {
@@ -773,12 +706,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countPillActive: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   countPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   countPillTextActive: {
     color: '#FFFFFF',
@@ -802,7 +735,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     paddingVertical: 8,
   },
   filterBtn: {
@@ -822,7 +755,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   content: {
     flex: 1,
@@ -837,7 +770,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   errorText: {
     fontSize: 14,
@@ -846,7 +779,7 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     marginTop: 4,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 999,
@@ -883,7 +816,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   statusBadge: {
     paddingHorizontal: 10,
@@ -896,7 +829,7 @@ const styles = StyleSheet.create({
   },
   orderCode: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     fontWeight: '500',
   },
   orderMetaLine: {
@@ -932,12 +865,12 @@ const styles = StyleSheet.create({
   },
   orderTotalLabel: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   orderTotalValue: {
     fontSize: 16,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   footerLoader: {
     paddingVertical: 14,
@@ -1016,7 +949,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   sleepZ1: {
     position: 'absolute',
@@ -1024,7 +957,7 @@ const styles = StyleSheet.create({
     right: 12,
     fontSize: 13,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   sleepZ2: {
     position: 'absolute',
@@ -1032,7 +965,7 @@ const styles = StyleSheet.create({
     right: 2,
     fontSize: 17,
     fontWeight: '800',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   systemEmptyIcon: {
     width: 72,
@@ -1046,14 +979,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 8,
     textAlign: 'center',
   },
   emptySubtitle: {
     fontSize: 14,
     lineHeight: 20,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
   },
   listContent: {
@@ -1083,11 +1016,11 @@ const styles = StyleSheet.create({
   draftCustomerName: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   draftCustomerCode: {
     fontSize: 12,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   draftMetaRow: {
     flexDirection: 'row',
@@ -1096,7 +1029,7 @@ const styles = StyleSheet.create({
   },
   draftMetaText: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   draftTimeText: {
     fontSize: 12,
@@ -1112,12 +1045,12 @@ const styles = StyleSheet.create({
   },
   draftTotalLabel: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   draftTotalValue: {
     fontSize: 15,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   draftBadge: {
     backgroundColor: '#F1F5F9',
@@ -1255,14 +1188,14 @@ const styles = StyleSheet.create({
   confirmTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 8,
     textAlign: 'center',
   },
   confirmSubtitle: {
     fontSize: 14,
     lineHeight: 20,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
     marginBottom: 22,
   },
@@ -1282,7 +1215,7 @@ const styles = StyleSheet.create({
   confirmCancelText: {
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   confirmDeleteBtn: {
     flex: 1,
@@ -1305,7 +1238,7 @@ const styles = StyleSheet.create({
   ctaButton: {
     height: 52,
     borderRadius: 999,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1333,7 +1266,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
   modalSheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '80%',
@@ -1361,12 +1294,12 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   resetText: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   modalCloseBtn: {
     width: 32,
@@ -1382,7 +1315,7 @@ const styles = StyleSheet.create({
   filterSectionLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 10,
   },
   chipsWrap: {
@@ -1402,21 +1335,21 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   filterChipActive: {
-    borderColor: BRAND_BLUE,
+    borderColor: AppColors.brandBlue,
     backgroundColor: '#E5F1FB',
   },
   filterChipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   filterChipTextActive: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   applyFilterBtn: {
     height: 48,
     borderRadius: 999,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 6,
@@ -1439,7 +1372,7 @@ const styles = StyleSheet.create({
   modalSearchInput: {
     flex: 1,
     fontSize: 14,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalListContent: {
     backgroundColor: '#FFFFFF',
@@ -1472,7 +1405,7 @@ const styles = StyleSheet.create({
   customerAvatarText: {
     fontSize: 15,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   customerPickBody: {
     flex: 1,
@@ -1481,11 +1414,11 @@ const styles = StyleSheet.create({
   customerPickName: {
     fontSize: 15,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   customerPickMeta: {
     fontSize: 12,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   modalStateBox: {
     paddingVertical: 36,
@@ -1494,7 +1427,7 @@ const styles = StyleSheet.create({
   },
   modalStateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   modalFooterLoader: {
     paddingVertical: 12,

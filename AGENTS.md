@@ -52,7 +52,10 @@ Follow this strict separation of concerns when adding or modifying features:
 - **`src/stores/` (`@/stores`)**: **Zustand** stores for client-side UI/draft state only (`useOrderDraftStore`, `useAppUiStore`). Do **not** duplicate server state in Zustand.
 - **`src/schemas/` (`@/schemas`)**: **Zod** validation schemas and inferred `*FormValues` types. Re-export from `src/schemas/index.ts`.
 - **`src/contexts/auth-context.tsx`**: Auth session/user hydration (`expo-secure-store`) and `signOut` (clears `queryClient` and `useOrderDraftStore`).
-- **`src/app/` & `src/components/`**: Screens and UI modals should consume `@/queries`, `@/mutations`, `@/stores`, `@/schemas`, and `@/types` rather than calling `src/services/` or `useQuery`/`useMutation` directly.
+- **`src/constants/theme.ts` (`AppColors`)**: Single source of truth for all system colors (`brandBlue`, `screenBg`, `cardBg`, `textDark`, `textMuted`, `danger`, `success`, `warning`, etc.). Never hardcode hex color constants (e.g., `const BRAND_BLUE = '#0068B7'`) in screens or components.
+- **`src/constants/status.ts`**: Centralized status, badge, source, and type metadata (`SALE_ORDER_STATUS_MAP`, `RETURN_ORDER_STATUS_MAP`, `RETURN_REQUEST_STATUS_MAP`, `TASK_STATUS_MAP`, `getStopBadgeColors`, etc.) backed by `AppColors`. Do **not** scatter status/badge maps across individual screens or modals.
+- **`src/utils/format.ts` & `src/utils/helpers.ts`**: Centralized display formatters (`formatVnd`, `formatDateTime`, `formatShortDateTime`, `formatDateVi`, `formatShortDate`, `formatYmd`, `formatHHMM`, `formatElapsed`, `formatDistance`, `formatFileSize`, `formatNotificationTime`) and pure data/conversion helpers (`toIsoDate`, `normalizeNote`, `resolvePersonName`, `getDistanceMeters`). Always reuse or add shared helpers here instead of defining local duplicates inside screens.
+- **`src/app/` & `src/components/`**: Organize screens inside `src/app/` using **Expo Router Route Groups** by module (`(tabs)/`, `(account)/`, `(customers)/`, `(notifications)/`, `(orders)/`, `(return-orders)/`, `(return-requests)/`, `(routes)/`, `(tasks)/`) and register every screen in `src/app/_layout.tsx` with its `(group)/screen` name. Screens and UI modals should consume `@/queries`, `@/mutations`, `@/stores`, `@/schemas`, `@/types`, `@/constants/theme`, `@/constants/status`, and `@/utils/*` rather than calling `src/services/` or `useQuery`/`useMutation` directly.
 
 ## Forms, Validation & React Compiler Rules
 
@@ -69,5 +72,6 @@ Follow this strict separation of concerns when adding or modifying features:
 3. Add query keys in `src/lib/query-keys.ts`.
 4. Add query/mutation hooks in `src/queries/<domain>.ts` and `src/mutations/<domain>.ts` (export from `index.ts`).
 5. Add Zod schemas in `src/schemas/<domain>.ts` if the feature includes forms.
-6. Implement the screen/modal in `src/app/` or `src/components/` using the hooks and schemas above.
-7. Run `npx tsc --noEmit` and `npx expo lint` with zero errors/warnings before finishing.
+6. Add any new shared colors to `AppColors` in `src/constants/theme.ts`, status/badge configs to `src/constants/status.ts`, and reusable formatters/converters to `src/utils/format.ts` or `src/utils/helpers.ts`.
+7. Implement the screen inside the appropriate `src/app/(<module>)/` route group (and register it in `src/app/_layout.tsx`) or modal in `src/components/`, using the hooks, schemas, and shared constants/utils above.
+8. Run `npx tsc --noEmit` and `npx expo lint` with zero errors/warnings before finishing.

@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useCreateReturnRequestMutation } from '@/mutations';
 import { useVisitDetailQuery } from '@/queries';
@@ -31,22 +32,8 @@ import {
 } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
 import { LocalImageAsset, VisitOrderItem } from '@/types';
-import { formatVnd } from '@/utils/format';
+import { formatShortDate, formatVnd } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
-
-function formatOrderDate(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mo = String(date.getMonth() + 1).padStart(2, '0');
-  const yyyy = date.getFullYear();
-  return `${dd}/${mo}/${yyyy}`;
-}
 
 export default function ReturnRequestCreateScreen() {
   const { posCustomerId, customerName, visitId } = useLocalSearchParams<{
@@ -278,7 +265,7 @@ export default function ReturnRequestCreateScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
 
           <View style={styles.headerCenter}>
@@ -404,7 +391,7 @@ export default function ReturnRequestCreateScreen() {
                 style={({ pressed }) => [styles.addPhotoTile, pressed && styles.pressed]}
                 onPress={handleAddPhoto}
                 disabled={isSubmitting}>
-                <Ionicons name="camera-outline" size={24} color={BRAND_BLUE} />
+                <Ionicons name="camera-outline" size={24} color={AppColors.brandBlue} />
                 <Text style={styles.addPhotoText}>Chụp ảnh</Text>
               </Pressable>
             )}
@@ -469,7 +456,7 @@ export default function ReturnRequestCreateScreen() {
                 onPress={() => setOrderModalVisible(false)}
                 accessibilityRole="button"
                 accessibilityLabel="Đóng">
-                <Ionicons name="close" size={18} color={BRAND_BLUE} />
+                <Ionicons name="close" size={18} color={AppColors.brandBlue} />
               </Pressable>
             </View>
 
@@ -497,7 +484,7 @@ export default function ReturnRequestCreateScreen() {
               showsVerticalScrollIndicator={false}>
               {isLoadingOrders ? (
                 <View style={styles.modalStateBox}>
-                  <ActivityIndicator size="small" color={BRAND_BLUE} />
+                  <ActivityIndicator size="small" color={AppColors.brandBlue} />
                   <Text style={styles.modalStateText}>Đang tải đơn hàng...</Text>
                 </View>
               ) : ordersError ? (
@@ -521,7 +508,7 @@ export default function ReturnRequestCreateScreen() {
                   const isSelected = draftOrderIds.includes(order.posInvoiceId);
                   const metaParts = [
                     order.itemCount !== undefined ? `${order.itemCount} mặt hàng` : null,
-                    formatOrderDate(order.createdAt),
+                    formatShortDate(order.createdAt),
                     order.totalAmount !== null && order.totalAmount !== undefined
                       ? formatVnd(order.totalAmount)
                       : null,
@@ -545,7 +532,7 @@ export default function ReturnRequestCreateScreen() {
                         )}
                       </View>
                       {isSelected && (
-                        <Ionicons name="checkmark-circle" size={22} color={BRAND_BLUE} />
+                        <Ionicons name="checkmark-circle" size={22} color={AppColors.brandBlue} />
                       )}
                     </Pressable>
                   );
@@ -577,10 +564,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -620,11 +607,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   headerSpacer: {
@@ -662,16 +649,16 @@ const styles = StyleSheet.create({
   segmentText: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   segmentTextActive: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     fontWeight: '700',
   },
   sectionLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 8,
   },
   requiredMark: {
@@ -692,7 +679,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -700,7 +687,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   contentInput: {
     backgroundColor: '#FFFFFF',
@@ -708,7 +695,7 @@ const styles = StyleSheet.create({
     padding: 16,
     minHeight: 120,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     ...cardShadow,
   },
   charCounter: {
@@ -758,18 +745,18 @@ const styles = StyleSheet.create({
   addPhotoText: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   bottomBar: {
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   submitBtn: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -797,7 +784,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
   modalSheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 16,
@@ -830,12 +817,12 @@ const styles = StyleSheet.create({
     ...cardShadow,
   },
   modalConfirmCircleBtn: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   modalTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalSearchBox: {
     flexDirection: 'row',
@@ -851,7 +838,7 @@ const styles = StyleSheet.create({
   modalSearchInput: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalList: {
     flexGrow: 0,
@@ -874,7 +861,7 @@ const styles = StyleSheet.create({
     ...cardShadow,
   },
   modalOrderCardSelected: {
-    borderColor: BRAND_BLUE,
+    borderColor: AppColors.brandBlue,
     backgroundColor: '#F0F7FF',
   },
   modalOrderInfo: {
@@ -884,11 +871,11 @@ const styles = StyleSheet.create({
   modalOrderCode: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalOrderMeta: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   modalStateBox: {
     alignItems: 'center',
@@ -898,7 +885,7 @@ const styles = StyleSheet.create({
   },
   modalStateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
   },
   modalErrorText: {
@@ -907,7 +894,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   modalRetryBtn: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 18,
     paddingVertical: 9,
     borderRadius: 18,

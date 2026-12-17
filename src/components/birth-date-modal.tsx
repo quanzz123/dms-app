@@ -11,12 +11,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
+
+import { AppColors } from '@/constants/theme';
 
 type PickerMode = 'day' | 'month' | 'year';
+
 
 interface BirthDateModalProps {
   visible: boolean;
@@ -27,7 +26,9 @@ interface BirthDateModalProps {
   onConfirm: (formattedDate: string) => void;
 }
 
+
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
 
 function parseInitialDate(
   value: string,
@@ -60,9 +61,11 @@ function parseInitialDate(
   return { day: 1, month: 12, year: 1996 };
 }
 
+
 function getDaysInMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate();
 }
+
 
 function getFirstWeekdayOffset(year: number, month: number): number {
   // JS getDay(): 0 = Sunday, 1 = Monday ... 6 = Saturday -> convert to Monday-first (0..6)
@@ -73,6 +76,7 @@ function getFirstWeekdayOffset(year: number, month: number): number {
 /**
  * Interactive Vietnamese birth date picker bottom sheet with day, month, and year views.
  */
+
 export function BirthDateModal({
   visible,
   value,
@@ -135,7 +139,7 @@ export function BirthDateModal({
               style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
               onPress={onClose}
               hitSlop={8}>
-              <Ionicons name="close" size={20} color={BRAND_BLUE} />
+              <Ionicons name="close" size={20} color={AppColors.brandBlue} />
             </Pressable>
           </View>
 
@@ -155,7 +159,7 @@ export function BirthDateModal({
                 <Ionicons
                   name={mode === 'month' ? 'chevron-up' : 'chevron-down'}
                   size={15}
-                  color={mode === 'month' ? BRAND_BLUE : TEXT_DARK}
+                  color={mode === 'month' ? AppColors.brandBlue : AppColors.textDark}
                 />
               </Pressable>
 
@@ -172,7 +176,7 @@ export function BirthDateModal({
                 <Ionicons
                   name={mode === 'year' ? 'chevron-up' : 'chevron-down'}
                   size={15}
-                  color={mode === 'year' ? BRAND_BLUE : TEXT_DARK}
+                  color={mode === 'year' ? AppColors.brandBlue : AppColors.textDark}
                 />
               </Pressable>
             </View>
@@ -283,6 +287,7 @@ export function BirthDateModal({
   );
 }
 
+
 const cardShadow = Platform.select({
   ios: {
     shadowColor: '#0F172A',
@@ -298,6 +303,7 @@ const cardShadow = Platform.select({
   },
 });
 
+
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
@@ -305,7 +311,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 18,
@@ -332,7 +338,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   closeBtn: {
     width: 36,
@@ -371,10 +377,10 @@ const styles = StyleSheet.create({
   selectorText: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   selectorTextActive: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   gridScroll: {
     maxHeight: 270,
@@ -392,12 +398,12 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   gridItemActive: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   gridItemText: {
     fontSize: 16,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   gridItemTextActive: {
     color: '#FFFFFF',
@@ -412,7 +418,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 12,
     fontWeight: '600',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   daysGrid: {
     flexDirection: 'row',
@@ -432,12 +438,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayCircleActive: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   dayText: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   dayTextActive: {
     color: '#FFFFFF',
@@ -449,7 +455,7 @@ const styles = StyleSheet.create({
   confirmBtn: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

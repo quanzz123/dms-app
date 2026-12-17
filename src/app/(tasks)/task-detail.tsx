@@ -21,26 +21,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { TASK_STATUS_MAP } from '@/constants/status';
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useCompleteTaskMutation, useExplainTaskMutation } from '@/mutations';
 import { useTaskDetailQuery } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
-import { LocalImageAsset, TaskStatus } from '@/types';
+import { LocalImageAsset } from '@/types';
+import { formatDateTime } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
-
-const STATUS_DISPLAY: Record<
-  TaskStatus,
-  { label: string; icon: keyof typeof Ionicons.glyphMap; iconBg: string }
-> = {
-  todo: { label: 'Cần làm', icon: 'time', iconBg: BRAND_BLUE },
-  overdue: { label: 'Quá hạn', icon: 'alarm', iconBg: '#EF4444' },
-  done: { label: 'Hoàn thành', icon: 'checkmark-circle', iconBg: '#10B981' },
-  failed: { label: 'Không hoàn thành', icon: 'alert-circle', iconBg: '#F59E0B' },
-};
 
 const EXPLAIN_REASONS = [
   { code: 'not_enough_time', label: 'Không đủ thời gian' },
@@ -48,22 +37,6 @@ const EXPLAIN_REASONS = [
   { code: 'missing_info', label: 'Thiếu thông tin' },
   { code: 'other', label: 'Khác' },
 ] as const;
-
-function formatDateTime(iso: string | null): string {
-  if (!iso) {
-    return 'Không có hạn';
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${hours}:${minutes} · ${day}/${month}/${year}`;
-}
 
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -277,8 +250,8 @@ export default function TaskDetailScreen() {
   };
 
   const statusMeta = task
-    ? (STATUS_DISPLAY[task.status] ?? STATUS_DISPLAY.todo)
-    : STATUS_DISPLAY.todo;
+    ? (TASK_STATUS_MAP[task.status] ?? TASK_STATUS_MAP.todo)
+    : TASK_STATUS_MAP.todo;
 
   const canSubmitComplete = completeNote.trim().length > 0 && !isCompleting;
   const canSubmitExplain = explainContent.trim().length > 0 && !isExplaining;
@@ -299,7 +272,7 @@ export default function TaskDetailScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {task?.title ?? 'Chi tiết nhiệm vụ'}
@@ -310,7 +283,7 @@ export default function TaskDetailScreen() {
 
       {isLoading && !task ? (
         <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={BRAND_BLUE} />
+          <ActivityIndicator size="large" color={AppColors.brandBlue} />
           <Text style={styles.stateText}>Đang tải chi tiết nhiệm vụ...</Text>
         </View>
       ) : errorMessage && !task ? (
@@ -336,7 +309,7 @@ export default function TaskDetailScreen() {
                   setIsRefreshing(true);
                   loadDetail();
                 }}
-                tintColor={BRAND_BLUE}
+                tintColor={AppColors.brandBlue}
               />
             }
             showsVerticalScrollIndicator={false}>
@@ -355,7 +328,7 @@ export default function TaskDetailScreen() {
                   </View>
                   <Text style={styles.infoLabel}>Trạng thái</Text>
                 </View>
-                <Text style={styles.infoValue}>{statusMeta.label}</Text>
+                <Text style={styles.infoValue}>{statusMeta.detailLabel}</Text>
               </View>
 
               <View style={styles.divider} />
@@ -367,7 +340,7 @@ export default function TaskDetailScreen() {
                   </View>
                   <Text style={styles.infoLabel}>Hạn</Text>
                 </View>
-                <Text style={styles.infoValue}>{formatDateTime(task.dueAt)}</Text>
+                <Text style={styles.infoValue}>{formatDateTime(task.dueAt, 'Không có hạn')}</Text>
               </View>
 
               <View style={styles.divider} />
@@ -416,7 +389,7 @@ export default function TaskDetailScreen() {
                       onPress={() =>
                         handleOpenPhotoPicker('complete', 5, completePhotos.length)
                       }>
-                      <Ionicons name="camera-outline" size={24} color={BRAND_BLUE} />
+                      <Ionicons name="camera-outline" size={24} color={AppColors.brandBlue} />
                       <Text style={styles.addPhotoText}>Chụp ảnh</Text>
                     </Pressable>
                   )}
@@ -445,7 +418,7 @@ export default function TaskDetailScreen() {
                 <Text style={styles.sectionLabel}>Kết quả đã gửi</Text>
                 <View style={styles.contentCard}>
                   <Text style={styles.subMetaText}>
-                    Hoàn thành lúc: {formatDateTime(task.result.completedAt)}
+                    Hoàn thành lúc: {formatDateTime(task.result.completedAt, 'Không có hạn')}
                   </Text>
                   {task.result.note && (
                     <Text style={styles.contentText}>{task.result.note}</Text>
@@ -475,7 +448,7 @@ export default function TaskDetailScreen() {
                 <View style={styles.contentCard}>
                   <Text style={styles.reasonTitle}>{task.explanation.reasonName}</Text>
                   <Text style={styles.subMetaText}>
-                    Gửi lúc: {formatDateTime(task.explanation.explainedAt)}
+                    Gửi lúc: {formatDateTime(task.explanation.explainedAt, 'Không có hạn')}
                   </Text>
                   {task.explanation.content && (
                     <Text style={styles.contentText}>{task.explanation.content}</Text>
@@ -553,7 +526,7 @@ export default function TaskDetailScreen() {
                     <View style={styles.modalTitleGroup}>
                       <Text style={styles.modalTitle}>Giải trình</Text>
                       <Text style={styles.modalSubtitle}>
-                        {statusMeta.label} · {formatDateTime(task.dueAt)}
+                        {statusMeta.detailLabel} · {formatDateTime(task.dueAt, 'Không có hạn')}
                       </Text>
                     </View>
                     <Pressable
@@ -563,7 +536,7 @@ export default function TaskDetailScreen() {
                       ]}
                       onPress={() => !isExplaining && setExplainModalVisible(false)}
                       hitSlop={8}>
-                      <Ionicons name="close" size={20} color={BRAND_BLUE} />
+                      <Ionicons name="close" size={20} color={AppColors.brandBlue} />
                     </Pressable>
                   </View>
 
@@ -594,7 +567,7 @@ export default function TaskDetailScreen() {
                                 {reason.label}
                               </Text>
                               {selected && (
-                                <Ionicons name="checkmark" size={18} color={BRAND_BLUE} />
+                                <Ionicons name="checkmark" size={18} color={AppColors.brandBlue} />
                               )}
                             </Pressable>
                           </React.Fragment>
@@ -652,7 +625,7 @@ export default function TaskDetailScreen() {
                           onPress={() =>
                             handleOpenPhotoPicker('explain', 3, explainPhotos.length)
                           }>
-                          <Ionicons name="camera-outline" size={24} color={BRAND_BLUE} />
+                          <Ionicons name="camera-outline" size={24} color={AppColors.brandBlue} />
                           <Text style={styles.addPhotoText}>Chụp ảnh</Text>
                         </Pressable>
                       )}
@@ -703,10 +676,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -743,7 +716,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     textAlign: 'center',
   },
   headerSpacer: {
@@ -779,17 +752,17 @@ const styles = StyleSheet.create({
   },
   contentText: {
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     lineHeight: 22,
   },
   reasonTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   subMetaText: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   photosRow: {
     gap: 10,
@@ -830,7 +803,7 @@ const styles = StyleSheet.create({
   infoLabel: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   infoValue: {
     fontSize: 15,
@@ -882,7 +855,7 @@ const styles = StyleSheet.create({
   addPhotoText: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   noteInput: {
     backgroundColor: '#FFFFFF',
@@ -890,7 +863,7 @@ const styles = StyleSheet.create({
     padding: 16,
     minHeight: 110,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     ...cardShadow,
   },
   charCounter: {
@@ -906,7 +879,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   explainButton: {
     flex: 1,
@@ -925,7 +898,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -946,7 +919,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   errorText: {
     fontSize: 14,
@@ -954,7 +927,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -976,7 +949,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 18,
@@ -1007,11 +980,11 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   modalCloseButton: {
@@ -1045,10 +1018,10 @@ const styles = StyleSheet.create({
   reasonRowText: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   reasonRowTextSelected: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontWeight: '600',
   },
   explainInput: {
@@ -1057,7 +1030,7 @@ const styles = StyleSheet.create({
     padding: 14,
     minHeight: 104,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     ...cardShadow,
   },
   modalFooter: {
@@ -1067,7 +1040,7 @@ const styles = StyleSheet.create({
   submitExplainButton: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

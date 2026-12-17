@@ -21,36 +21,18 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useUpdateReturnRequestMutation } from '@/mutations';
 import { ReturnRequestEditFormValues, returnRequestEditSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
 import { LocalImageAsset, ReturnRequestItem, ReturnRequestOrder } from '@/types';
+import { formatDateTime } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 type EditablePhoto =
   | { key: string; kind: 'remote'; mediaId: number; url: string }
   | { key: string; kind: 'local'; asset: LocalImageAsset };
-
-function formatDateTime(iso: string | null): string {
-  if (!iso) {
-    return '';
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${hours}:${minutes} · ${day}/${month}/${year}`;
-}
 
 export default function ReturnRequestEditScreen() {
   const { data } = useLocalSearchParams<{ data?: string }>();
@@ -113,7 +95,7 @@ export default function ReturnRequestEditScreen() {
         <SafeAreaView edges={['top']} style={styles.safeTop}>
           <View style={styles.headerRow}>
             <Pressable style={styles.backButton} onPress={() => router.back()}>
-              <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+              <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
             </Pressable>
             <Text style={styles.headerTitle}>Sửa yêu cầu</Text>
             <View style={styles.headerSpacer} />
@@ -289,7 +271,7 @@ export default function ReturnRequestEditScreen() {
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" size={22} color={BRAND_BLUE} />
+            <Ionicons name="chevron-back" size={22} color={AppColors.brandBlue} />
           </Pressable>
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>
@@ -315,7 +297,7 @@ export default function ReturnRequestEditScreen() {
           <View style={styles.infoCard}>
             <View style={styles.infoRow}>
               <View style={styles.infoLeft}>
-                <View style={[styles.infoIconBox, { backgroundColor: BRAND_BLUE }]}>
+                <View style={[styles.infoIconBox, { backgroundColor: AppColors.brandBlue }]}>
                   <Ionicons name={typeIcon} size={17} color="#FFFFFF" />
                 </View>
                 <Text style={styles.infoLabel}>Loại</Text>
@@ -391,7 +373,7 @@ export default function ReturnRequestEditScreen() {
                 }}
                 hitSlop={8}>
                 <Text style={styles.changeOrderText}>Đổi</Text>
-                <Ionicons name="chevron-forward" size={15} color={BRAND_BLUE} />
+                <Ionicons name="chevron-forward" size={15} color={AppColors.brandBlue} />
               </Pressable>
             )}
           </View>
@@ -483,7 +465,7 @@ export default function ReturnRequestEditScreen() {
               <Pressable
                 style={({ pressed }) => [styles.addPhotoTile, pressed && styles.pressed]}
                 onPress={handleAddPhoto}>
-                <Ionicons name="camera-outline" size={24} color={BRAND_BLUE} />
+                <Ionicons name="camera-outline" size={24} color={AppColors.brandBlue} />
                 <Text style={styles.addPhotoText}>Chụp thêm</Text>
               </Pressable>
             )}
@@ -585,10 +567,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -628,11 +610,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   headerSpacer: {
@@ -678,7 +660,7 @@ const styles = StyleSheet.create({
   infoLabel: {
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   infoValue: {
     fontSize: 15,
@@ -732,7 +714,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -742,11 +724,11 @@ const styles = StyleSheet.create({
   orderCode: {
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   orderSub: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   changeOrderBtn: {
@@ -757,7 +739,7 @@ const styles = StyleSheet.create({
   changeOrderText: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   noteInput: {
     backgroundColor: '#FFFFFF',
@@ -765,7 +747,7 @@ const styles = StyleSheet.create({
     padding: 16,
     minHeight: 112,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     ...cardShadow,
   },
   readOnlyCard: {
@@ -778,16 +760,16 @@ const styles = StyleSheet.create({
   },
   readOnlyText: {
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     lineHeight: 22,
   },
   readOnlyMeta: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   readOnlyBold: {
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   charCounter: {
     alignSelf: 'flex-end',
@@ -835,18 +817,18 @@ const styles = StyleSheet.create({
   addPhotoText: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   bottomBar: {
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 12,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   saveButton: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -886,11 +868,11 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     lineHeight: 18,
   },
   modalInput: {
@@ -899,7 +881,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 46,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   modalActions: {
     flexDirection: 'row',
@@ -923,7 +905,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
     borderRadius: 22,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

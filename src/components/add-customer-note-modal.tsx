@@ -17,16 +17,13 @@ import {
   View,
 } from 'react-native';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useCreateCustomerNoteMutation } from '@/mutations';
 import { CustomerNoteFormValues, customerNoteSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
 import { CustomerNote } from '@/types';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 interface AddCustomerNoteModalProps {
   visible: boolean;
@@ -138,7 +135,7 @@ export function AddCustomerNoteModal({
                 if (!isSubmitting) onClose();
               }}
               hitSlop={8}>
-              <Ionicons name="close" size={18} color={TEXT_MUTED} />
+              <Ionicons name="close" size={18} color={AppColors.textMuted} />
             </Pressable>
           </View>
 
@@ -178,7 +175,7 @@ export function AddCustomerNoteModal({
                   value={value}
                   onValueChange={onChange}
                   disabled={isSubmitting}
-                  trackColor={{ false: '#D1D5DB', true: BRAND_BLUE }}
+                  trackColor={{ false: '#D1D5DB', true: AppColors.brandBlue }}
                   thumbColor="#FFFFFF"
                 />
               )}
@@ -219,7 +216,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
   sheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 16,
@@ -250,11 +247,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   subtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   closeBtn: {
@@ -268,7 +265,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 8,
   },
   input: {
@@ -277,7 +274,7 @@ const styles = StyleSheet.create({
     padding: 14,
     minHeight: 112,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   counter: {
     alignSelf: 'flex-end',
@@ -304,17 +301,17 @@ const styles = StyleSheet.create({
   pinTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   pinSub: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     lineHeight: 18,
   },
   saveBtn: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

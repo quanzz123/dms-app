@@ -18,13 +18,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { LoginFormValues, loginSchema } from '@/schemas';
 
-const BRAND_BLUE = '#0068B7';
-const INPUT_BG = '#F3F4F6';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
@@ -93,7 +90,7 @@ export default function LoginScreen() {
         <View style={styles.headerContent}>
           <View style={styles.logoPill}>
             <View style={styles.logoPinWrapper}>
-              <Ionicons name="location" size={24} color={BRAND_BLUE} />
+              <Ionicons name="location" size={24} color={AppColors.brandBlue} />
               <Text style={styles.logoPinNumber}>1</Text>
             </View>
             <Text style={styles.logoText}>
@@ -242,7 +239,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   decorCircleLarge: {
     position: 'absolute',
@@ -313,10 +310,10 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   logoTextSale: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   logoTextOne: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   welcomeTitle: {
     color: '#FFFFFF',
@@ -363,7 +360,7 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: INPUT_BG,
+    backgroundColor: AppColors.inputBg,
     borderRadius: 14,
     paddingHorizontal: 14,
     height: 52,
@@ -374,7 +371,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     paddingVertical: 10,
   },
   forgotRow: {
@@ -383,7 +380,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   forgotText: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -406,12 +403,12 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   loginButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     height: 52,
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: BRAND_BLUE,
+    shadowColor: AppColors.brandBlue,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -435,11 +432,11 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
   registerPrompt: {
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     fontSize: 14,
   },
   registerLink: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontSize: 14,
     fontWeight: '600',
   },
