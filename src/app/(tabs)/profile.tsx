@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useState } from 'react';
@@ -16,18 +15,16 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
-import { fetchOverview } from '@/services/overview';
-import { fetchReturnRequests } from '@/services/return-requests';
-import { fetchTasks } from '@/services/tasks';
+import {
+  useOverviewQuery,
+  usePendingReturnRequestsCountQuery,
+  usePendingTasksCountQuery,
+} from '@/queries';
 import { formatVnd } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 export default function ProfileScreen() {
   const { session, user, signOut } = useAuth();
@@ -42,28 +39,15 @@ export default function ProfileScreen() {
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
 
-  const overviewQuery = useQuery({
-    queryKey: [...queryKeys.overview.all, 'month', currentYear, currentMonth],
-    queryFn: () =>
-      fetchOverview(accessToken!, {
-        period: 'month',
-        year: currentYear,
-        month: currentMonth,
-      }),
-    enabled: Boolean(accessToken),
+  const overviewQuery = useOverviewQuery({
+    period: 'month',
+    year: currentYear,
+    month: currentMonth,
   });
 
-  const tasksQuery = useQuery({
-    queryKey: queryKeys.tasks.list({ status: 'todo,overdue' }),
-    queryFn: () => fetchTasks(accessToken!, { status: ['todo', 'overdue'], limit: 1, offset: 0 }),
-    enabled: Boolean(accessToken),
-  });
+  const tasksQuery = usePendingTasksCountQuery();
 
-  const returnRequestsQuery = useQuery({
-    queryKey: queryKeys.returnRequests.list({ status: 'pending' }),
-    queryFn: () => fetchReturnRequests(accessToken!, { status: 'pending', limit: 1, offset: 0 }),
-    enabled: Boolean(accessToken),
-  });
+  const returnRequestsQuery = usePendingReturnRequestsCountQuery();
 
   useRefreshOnFocus(overviewQuery.refetch);
   useRefreshOnFocus(tasksQuery.refetch);
@@ -131,14 +115,14 @@ export default function ProfileScreen() {
               setRefreshing(true);
               loadProfileData();
             }}
-            tintColor={BRAND_BLUE}
+            tintColor={AppColors.brandBlue}
           />
         }
         showsVerticalScrollIndicator={false}>
         {/* User Header Card */}
         <View style={styles.profileCard}>
           <View style={styles.avatarCircle}>
-            <Ionicons name="person" size={30} color={BRAND_BLUE} />
+            <Ionicons name="person" size={30} color={AppColors.brandBlue} />
           </View>
           <View style={styles.profileInfo}>
             <Text style={styles.nameText}>{displayName}</Text>
@@ -180,7 +164,7 @@ export default function ProfileScreen() {
           <View style={styles.visitsPill}>
             <View style={styles.visitsLeft}>
               <View style={styles.visitsIconCircle}>
-                <Ionicons name="location" size={15} color={BRAND_BLUE} />
+                <Ionicons name="location" size={15} color={AppColors.brandBlue} />
               </View>
               <Text style={styles.visitsLabel}>Lượt ghé trong tháng</Text>
             </View>
@@ -236,9 +220,9 @@ export default function ProfileScreen() {
 
           <Pressable
             style={({ pressed }) => [styles.menuRow, pressed && styles.rowPressed]}
-            onPress={() => handleComingSoon('Phiếu trả hàng')}>
+            onPress={() => router.push('/return-orders')}>
             <View style={styles.menuLeft}>
-              <View style={[styles.menuIconBox, { backgroundColor: BRAND_BLUE }]}>
+              <View style={[styles.menuIconBox, { backgroundColor: AppColors.brandBlue }]}>
                 <Ionicons name="receipt" size={17} color="#FFFFFF" />
               </View>
               <Text style={styles.menuLabel}>Phiếu trả hàng</Text>
@@ -250,7 +234,7 @@ export default function ProfileScreen() {
 
           <Pressable
             style={({ pressed }) => [styles.menuRow, pressed && styles.rowPressed]}
-            onPress={() => handleComingSoon('Đổi mật khẩu')}>
+            onPress={() => router.push('/change-password')}>
             <View style={styles.menuLeft}>
               <View style={[styles.menuIconBox, { backgroundColor: '#94A3B8' }]}>
                 <Ionicons name="lock-closed" size={17} color="#FFFFFF" />
@@ -266,7 +250,7 @@ export default function ProfileScreen() {
             style={({ pressed }) => [styles.menuRow, pressed && styles.rowPressed]}
             onPress={() => handleComingSoon('Chính sách bảo mật')}>
             <View style={styles.menuLeft}>
-              <View style={[styles.menuIconBox, { backgroundColor: BRAND_BLUE }]}>
+              <View style={[styles.menuIconBox, { backgroundColor: AppColors.brandBlue }]}>
                 <Ionicons name="shield-checkmark" size={17} color="#FFFFFF" />
               </View>
               <Text style={styles.menuLabel}>Chính sách bảo mật</Text>
@@ -370,10 +354,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
   },
   stagingBadge: {
@@ -422,20 +406,20 @@ const styles = StyleSheet.create({
   nameText: {
     fontSize: 20,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   roleText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   emailText: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 10,
   },
   kpiCard: {
@@ -453,7 +437,7 @@ const styles = StyleSheet.create({
   },
   kpiLabel: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     fontWeight: '500',
   },
   kpiTargetLink: {
@@ -463,17 +447,17 @@ const styles = StyleSheet.create({
   kpiPercentBlue: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   kpiTargetText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginRight: 2,
   },
   kpiRevenueValue: {
     fontSize: 28,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 12,
   },
   progressTrack: {
@@ -485,7 +469,7 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     borderRadius: 3,
   },
   visitsPill: {
@@ -513,12 +497,12 @@ const styles = StyleSheet.create({
   visitsLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   visitsValue: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   menuCard: {
     backgroundColor: '#FFFFFF',
@@ -554,7 +538,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   logoutLabel: {
     fontSize: 15,
@@ -649,12 +633,12 @@ const styles = StyleSheet.create({
   dialogTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 8,
   },
   dialogSubtitle: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 22,
@@ -675,7 +659,7 @@ const styles = StyleSheet.create({
   cancelBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   confirmLogoutBtn: {
     flex: 1,

@@ -1,64 +1,14 @@
 import { ENV } from '@/constants/env';
 import { UnauthorizedError } from '@/services/auth';
-
-export type NotificationCategory = 'system' | 'internal';
-
-export interface NotificationItem {
-  id: number;
-  type: string;
-  category: NotificationCategory;
-  title: string;
-  body: string;
-  refType: string | null;
-  refId: number | null;
-  data: Record<string, unknown> | null;
-  isRead: boolean;
-  readAt: string | null;
-  createdAt: string;
-}
-
-export interface NotificationAttachment {
-  mediaId: number;
-  fileName: string;
-  mimeType: string;
-  fileSize: number;
-  url: string;
-}
-
-export interface NotificationDetail extends NotificationItem {
-  attachments?: NotificationAttachment[];
-}
-
-export interface NotificationUnreadCount {
-  total: number;
-  system: number;
-  internal: number;
-}
-
-export interface NotificationsMeta {
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-export interface NotificationsListData {
-  items: NotificationItem[];
-  meta: NotificationsMeta;
-}
-
-export interface FetchNotificationsParams {
-  limit?: number;
-  offset?: number;
-  category?: NotificationCategory;
-  unreadOnly?: boolean;
-}
-
-interface ApiResponse<T> {
-  success?: boolean;
-  data?: T;
-  message?: string | string[];
-  error?: string;
-}
+import {
+  ApiResponse,
+  FetchNotificationsParams,
+  NotificationCategory,
+  NotificationDetail,
+  NotificationItem,
+  NotificationsListData,
+  NotificationUnreadCount,
+} from '@/types';
 
 function extractErrorMessage<T>(payload: ApiResponse<T> | null, fallback: string): string {
   if (!payload) {

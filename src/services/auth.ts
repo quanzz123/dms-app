@@ -1,40 +1,12 @@
 import { ENV } from '@/constants/env';
-
-export type AppRole = 'sale' | 'driver';
-
-export interface LoginPayload {
-  email: string;
-  password: string;
-}
-
-export interface AuthSession {
-  accessToken: string;
-  role: AppRole;
-}
-
-export interface UserProfile {
-  id: number;
-  posUserId: number | null;
-  role: AppRole | string;
-  fullName: string;
-  phoneNumber: string | null;
-  email: string;
-  status: string;
-  lastLoginAt: string | null;
-  hasPassword: boolean;
-  metadata: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
-  deletedAt: string | null;
-  version: number;
-}
-
-interface ApiResponse<T> {
-  success?: boolean;
-  data?: T;
-  message?: string | string[];
-  error?: string;
-}
+import {
+  ApiResponse,
+  AuthSession,
+  ChangePasswordPayload,
+  ChangePasswordResult,
+  LoginPayload,
+  UserProfile,
+} from '@/types';
 
 export class UnauthorizedError extends Error {
   constructor(message = 'Phiên đăng nhập đã hết hạn.') {
@@ -155,4 +127,44 @@ export async function logoutApp(accessToken: string): Promise<void> {
       Accept: 'application/json',
     },
   });
+}
+
+/**
+ * Changes the authenticated user's password via POST /auth/change-password.
+ */
+export async function changePassword(
+  accessToken: string,
+  { currentPassword, newPassword }: ChangePasswordPayload,
+): Promise<ChangePasswordResult> {
+  const url = `${getBaseUrl()}/auth/change-password`;
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      currentPassword,
+      newPassword,
+    }),
+  });
+
+  if (response.status === 401) {
+    throw new UnauthorizedError();
+  }
+
+  let payload: ApiResponse<ChangePasswordResult> | null = null;
+  try {
+    payload = (await response.json()) as ApiResponse<ChangePasswordResult>;
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok || !payload?.success || !payload.data?.accessToken) {
+    throw new Error(extractErrorMessage(payload, 'Không thể đổi mật khẩu.'));
+  }
+
+  return payload.data;
 }

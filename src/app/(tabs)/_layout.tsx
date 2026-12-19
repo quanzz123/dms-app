@@ -4,11 +4,11 @@ import React, { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const BRAND_BLUE = '#0068B7';
-const ACTIVE_PILL_BG = '#EBF5FF';
-const INACTIVE_COLOR = '#6B7280';
+
+import { AppColors } from '@/constants/theme';
 
 type TabHref = '/' | '/routes' | '/orders' | '/customers' | '/profile';
+
 
 interface TabItemConfig {
   href: TabHref;
@@ -16,6 +16,7 @@ interface TabItemConfig {
   activeIcon: keyof typeof Ionicons.glyphMap;
   inactiveIcon: keyof typeof Ionicons.glyphMap;
 }
+
 
 const TAB_CONFIG: Record<string, TabItemConfig> = {
   index: {
@@ -50,12 +51,14 @@ const TAB_CONFIG: Record<string, TabItemConfig> = {
   },
 };
 
+
 interface FloatingTabBarProps {
   state: {
     index: number;
     routes: { key: string; name: string }[];
   };
 }
+
 
 function FloatingTabBar({ state }: FloatingTabBarProps) {
   const insets = useSafeAreaInsets();
@@ -108,7 +111,7 @@ function FloatingTabBar({ state }: FloatingTabBarProps) {
               <Ionicons
                 name={isFocused ? config.activeIcon : config.inactiveIcon}
                 size={21}
-                color={isFocused ? BRAND_BLUE : INACTIVE_COLOR}
+                color={isFocused ? AppColors.brandBlue : AppColors.textMuted}
               />
               <Text
                 style={[styles.tabLabel, isFocused && styles.tabLabelActive]}
@@ -122,6 +125,7 @@ function FloatingTabBar({ state }: FloatingTabBarProps) {
     </View>
   );
 }
+
 
 export default function TabsLayout() {
   return (
@@ -138,6 +142,7 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
 
 const styles = StyleSheet.create({
   floatingWrapper: {
@@ -181,15 +186,15 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   tabItemActive: {
-    backgroundColor: ACTIVE_PILL_BG,
+    backgroundColor: AppColors.activePillBg,
   },
   tabLabel: {
     fontSize: 11,
     fontWeight: '500',
-    color: INACTIVE_COLOR,
+    color: AppColors.textMuted,
   },
   tabLabelActive: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontWeight: '600',
   },
 });

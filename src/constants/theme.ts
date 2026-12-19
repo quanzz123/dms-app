@@ -26,6 +26,35 @@ export const Colors = {
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
+export const AppColors = {
+  brandBlue: '#0068B7',
+  brandBlueDisabled: '#8DC0E4',
+  lightBlueBg: '#E5F1FB',
+  activePillBg: '#EBF5FF',
+  screenBg: '#F4F7FA',
+  cardBg: '#FFFFFF',
+  inputBg: '#F3F4F6',
+  textDark: '#111827',
+  textMuted: '#6B7280',
+  textPlaceholder: '#9CA3AF',
+  border: '#E5E7EB',
+  danger: '#DC2626',
+  dangerDark: '#B91C1C',
+  dangerBg: '#FEE2E2',
+  dangerIconBg: '#EF4444',
+  success: '#059669',
+  successBg: '#D1FAE5',
+  successIconBg: '#10B981',
+  warning: '#B45309',
+  warningBg: '#FEF3C7',
+  warningIconBg: '#F59E0B',
+  neutralBadgeBg: '#F1F5F9',
+  neutralBadgeText: '#64748B',
+  neutralIconBg: '#94A3B8',
+  indigoIconBg: '#6366F1',
+  stagingBg: '#C53929',
+} as const;
+
 export const Fonts = Platform.select({
   ios: {
     /** iOS `UIFontDescriptorSystemDesignDefault` */

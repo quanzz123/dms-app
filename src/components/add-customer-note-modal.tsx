@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { zodResolver } from '@hookform/resolvers/zod';
 import * as Crypto from 'expo-crypto';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   ActivityIndicator,
   Alert,
@@ -16,15 +17,13 @@ import {
   View,
 } from 'react-native';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
+import { useCreateCustomerNoteMutation } from '@/mutations';
+import { CustomerNoteFormValues, customerNoteSchema } from '@/schemas';
 import { UnauthorizedError } from '@/services/auth';
-import { createCustomerNote, CustomerNote } from '@/services/customers';
+import { CustomerNote } from '@/types';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 interface AddCustomerNoteModalProps {
   visible: boolean;
@@ -42,12 +41,25 @@ export function AddCustomerNoteModal({
   onSuccess,
 }: AddCustomerNoteModalProps) {
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const accessToken = session?.accessToken;
 
-  const [content, setContent] = useState('');
-  const [pin, setPin] = useState(true);
   const clientIdRef = useRef<string>(Crypto.randomUUID());
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    formState: { isValid },
+  } = useForm<CustomerNoteFormValues>({
+    resolver: zodResolver(customerNoteSchema),
+    defaultValues: {
+      content: '',
+      pin: true,
+    },
+    mode: 'onChange',
+  });
+
+  const contentValue = useWatch({ control, name: 'content' });
 
   useEffect(() => {
     if (visible) {
@@ -55,40 +67,36 @@ export function AddCustomerNoteModal({
     }
   }, [visible]);
 
-  const createNoteMutation = useMutation({
-    mutationFn: (trimmed: string) =>
-      createCustomerNote(accessToken!, posCustomerId, {
-        clientId: clientIdRef.current,
-        content: trimmed,
-        pin,
-      }),
-    onSuccess: (created) => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.customers.notes(Number(posCustomerId)),
-      });
-      setContent('');
-      setPin(true);
-      onClose();
-      onSuccess?.(created);
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể lưu ghi chú',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const createNoteMutation = useCreateCustomerNoteMutation(posCustomerId);
 
   const isSubmitting = createNoteMutation.isPending;
-  const trimmedContent = content.trim();
-  const canSave = trimmedContent.length > 0 && !isSubmitting;
+  const canSave = isValid && !isSubmitting;
 
-  const handleSave = () => {
-    if (!accessToken || !canSave) return;
-    createNoteMutation.mutate(trimmedContent);
+  const onSubmit = (values: CustomerNoteFormValues) => {
+    if (!accessToken || isSubmitting) return;
+    createNoteMutation.mutate(
+      {
+        clientId: clientIdRef.current,
+        content: values.content.trim(),
+        pin: values.pin,
+      },
+      {
+        onSuccess: (created) => {
+          reset({ content: '', pin: true });
+          onClose();
+          onSuccess?.(created);
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể lưu ghi chú',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   return (
@@ -127,23 +135,30 @@ export function AddCustomerNoteModal({
                 if (!isSubmitting) onClose();
               }}
               hitSlop={8}>
-              <Ionicons name="close" size={18} color={TEXT_MUTED} />
+              <Ionicons name="close" size={18} color={AppColors.textMuted} />
             </Pressable>
           </View>
 
           <Text style={styles.label}>Nội dung</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Ví dụ: Chủ chỉ có mặt buổi sáng, gọi trước khi đến..."
-            placeholderTextColor="#9CA3AF"
-            value={content}
-            onChangeText={setContent}
-            maxLength={500}
-            multiline
-            textAlignVertical="top"
-            editable={!isSubmitting}
+          <Controller
+            control={control}
+            name="content"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                style={styles.input}
+                placeholder="Ví dụ: Chủ chỉ có mặt buổi sáng, gọi trước khi đến..."
+                placeholderTextColor="#9CA3AF"
+                value={value}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                maxLength={500}
+                multiline
+                textAlignVertical="top"
+                editable={!isSubmitting}
+              />
+            )}
           />
-          <Text style={styles.counter}>{content.length}/500</Text>
+          <Text style={styles.counter}>{contentValue.length}/500</Text>
 
           <View style={styles.pinCard}>
             <View style={styles.pinTextCol}>
@@ -152,12 +167,18 @@ export function AddCustomerNoteModal({
                 Hiện ở Tuyến hôm nay, Tạo tuyến và Check-in
               </Text>
             </View>
-            <Switch
-              value={pin}
-              onValueChange={setPin}
-              disabled={isSubmitting}
-              trackColor={{ false: '#D1D5DB', true: BRAND_BLUE }}
-              thumbColor="#FFFFFF"
+            <Controller
+              control={control}
+              name="pin"
+              render={({ field: { onChange, value } }) => (
+                <Switch
+                  value={value}
+                  onValueChange={onChange}
+                  disabled={isSubmitting}
+                  trackColor={{ false: '#D1D5DB', true: AppColors.brandBlue }}
+                  thumbColor="#FFFFFF"
+                />
+              )}
             />
           </View>
 
@@ -168,7 +189,7 @@ export function AddCustomerNoteModal({
               pressed && canSave && styles.pressed,
             ]}
             disabled={!canSave}
-            onPress={handleSave}>
+            onPress={() => void handleSubmit(onSubmit)()}>
             {isSubmitting ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
@@ -195,7 +216,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
   sheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 16,
@@ -226,11 +247,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   subtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   closeBtn: {
@@ -244,7 +265,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 8,
   },
   input: {
@@ -253,7 +274,7 @@ const styles = StyleSheet.create({
     padding: 14,
     minHeight: 112,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   counter: {
     alignSelf: 'flex-end',
@@ -280,17 +301,17 @@ const styles = StyleSheet.create({
   pinTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   pinSub: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     lineHeight: 18,
   },
   saveBtn: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

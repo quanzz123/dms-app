@@ -1,14 +1,14 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
 import { queryClient, setUnauthorizedHandler } from '@/lib/query-client';
+import { useOrderDraftStore } from '@/stores';
 import {
-  AuthSession,
   fetchCurrentUser,
   loginApp,
   logoutApp,
   UnauthorizedError,
-  UserProfile,
 } from '@/services/auth';
+import { AuthSession, UserProfile } from '@/types';
 import { clearAuthSession, loadAuthSession, saveAuthSession } from '@/utils/storage';
 
 interface AuthContextValue {
@@ -19,6 +19,7 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<AuthSession>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<UserProfile | null>;
+  updateAccessToken: (accessToken: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -106,6 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     await clearAuthSession();
     queryClient.clear();
+    useOrderDraftStore.getState().clearAllDrafts();
     setSession(null);
     setUser(null);
   }, [session]);
@@ -136,6 +138,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [session]);
 
+  const updateAccessToken = useCallback(
+    async (accessToken: string) => {
+      if (!session) return;
+      const nextSession: AuthSession = {
+        ...session,
+        accessToken,
+      };
+      await saveAuthSession(nextSession);
+      setSession(nextSession);
+    },
+    [session],
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -146,6 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signIn,
         signOut,
         refreshUser,
+        updateAccessToken,
       }}>
       {children}
     </AuthContext.Provider>

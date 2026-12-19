@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -19,20 +18,17 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
-import { fetchNotificationUnreadCount } from '@/services/notifications';
-import { fetchOverview } from '@/services/overview';
-import { fetchProducts } from '@/services/products';
-import { fetchTasks } from '@/services/tasks';
+import {
+  useNotificationUnreadCountQuery,
+  useOverviewQuery,
+  usePendingTasksCountQuery,
+  useProductsPreviewQuery,
+} from '@/queries';
 import { formatVnd } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const LIGHT_BLUE_BG = '#E5F1FB';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 function SleepingCalendarIllustration() {
   return (
@@ -148,29 +144,10 @@ export default function OverviewScreen() {
     }
   };
 
-  const overviewQuery = useQuery({
-    queryKey: [...queryKeys.overview.all, 'default'],
-    queryFn: () => fetchOverview(accessToken!),
-    enabled: Boolean(accessToken),
-  });
-
-  const productsQuery = useQuery({
-    queryKey: queryKeys.products.list({}),
-    queryFn: () => fetchProducts(accessToken!, { limit: 10, offset: 0 }),
-    enabled: Boolean(accessToken),
-  });
-
-  const tasksQuery = useQuery({
-    queryKey: queryKeys.tasks.list({ status: 'todo,overdue' }),
-    queryFn: () => fetchTasks(accessToken!, { status: ['todo', 'overdue'], limit: 1, offset: 0 }),
-    enabled: Boolean(accessToken),
-  });
-
-  const unreadNotificationsQuery = useQuery({
-    queryKey: queryKeys.notifications.unreadCount,
-    queryFn: () => fetchNotificationUnreadCount(accessToken!),
-    enabled: Boolean(accessToken),
-  });
+  const overviewQuery = useOverviewQuery();
+  const productsQuery = useProductsPreviewQuery(10);
+  const tasksQuery = usePendingTasksCountQuery();
+  const unreadNotificationsQuery = useNotificationUnreadCountQuery();
 
   useRefreshOnFocus(unreadNotificationsQuery.refetch);
 
@@ -246,7 +223,7 @@ export default function OverviewScreen() {
         <View style={styles.headerRow}>
           <View style={styles.userInfoRow}>
             <View style={styles.avatarCircle}>
-              <Ionicons name="person" size={24} color={BRAND_BLUE} />
+              <Ionicons name="person" size={24} color={AppColors.brandBlue} />
             </View>
             <View>
               <Text style={styles.userName}>{displayName}</Text>
@@ -270,7 +247,7 @@ export default function OverviewScreen() {
             <Pressable
               style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
               onPress={() => router.push('/notifications')}>
-              <Ionicons name="notifications-outline" size={20} color={TEXT_DARK} />
+              <Ionicons name="notifications-outline" size={20} color={AppColors.textDark} />
               {unreadNotificationCount > 0 && (
                 <View style={styles.notificationBadge}>
                   <Text style={styles.notificationBadgeText}>
@@ -293,7 +270,7 @@ export default function OverviewScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor={BRAND_BLUE}
+            tintColor={AppColors.brandBlue}
           />
         }
         showsVerticalScrollIndicator={false}>
@@ -361,7 +338,7 @@ export default function OverviewScreen() {
             <Pressable
               style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
               onPress={() => router.navigate('/orders')}>
-              <Ionicons name="cart-outline" size={18} color={BRAND_BLUE} />
+              <Ionicons name="cart-outline" size={18} color={AppColors.brandBlue} />
               <Text style={styles.secondaryButtonText}>Lên đơn</Text>
             </Pressable>
           </View>
@@ -452,13 +429,13 @@ export default function OverviewScreen() {
               style={styles.seeAllButton}
               onPress={() => router.push('/products')}>
               <Text style={styles.seeAllText}>Xem tất cả</Text>
-              <Ionicons name="chevron-forward" size={15} color={BRAND_BLUE} />
+              <Ionicons name="chevron-forward" size={15} color={AppColors.brandBlue} />
             </Pressable>
           </View>
 
           {productsLoading ? (
             <View style={styles.productsStateBox}>
-              <ActivityIndicator color={BRAND_BLUE} />
+              <ActivityIndicator color={AppColors.brandBlue} />
             </View>
           ) : productsError ? (
             <View style={styles.productsStateBox}>
@@ -548,7 +525,7 @@ export default function OverviewScreen() {
           style={[styles.toastWrapper, { top: Math.max(insets.top, 12) }]}
           pointerEvents="none">
           <View style={styles.toastPill}>
-            <Ionicons name="information-circle" size={24} color={BRAND_BLUE} />
+            <Ionicons name="information-circle" size={24} color={AppColors.brandBlue} />
             <Text style={styles.toastText}>{locationToast}</Text>
           </View>
         </View>
@@ -575,10 +552,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -620,11 +597,11 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   userRole: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 1,
   },
   headerActions: {
@@ -693,7 +670,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   overviewRetryText: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -706,11 +683,11 @@ const styles = StyleSheet.create({
   routeActiveTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   routeActiveSubtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   calendarIllustration: {
@@ -733,7 +710,7 @@ const styles = StyleSheet.create({
   },
   calendarTopBar: {
     height: 12,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'flex-start',
@@ -780,7 +757,7 @@ const styles = StyleSheet.create({
     right: 6,
     fontSize: 11,
     fontWeight: '800',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   sleepZ2: {
     position: 'absolute',
@@ -788,18 +765,18 @@ const styles = StyleSheet.create({
     right: 0,
     fontSize: 13,
     fontWeight: '800',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   heroTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 6,
     textAlign: 'center',
   },
   heroSubtitle: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 18,
@@ -810,7 +787,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     width: '100%',
     height: 48,
     borderRadius: 24,
@@ -826,13 +803,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: LIGHT_BLUE_BG,
+    backgroundColor: AppColors.lightBlueBg,
     width: '100%',
     height: 48,
     borderRadius: 24,
   },
   secondaryButtonText: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -874,13 +851,13 @@ const styles = StyleSheet.create({
   },
   todayLabel: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     fontWeight: '500',
   },
   todayValue: {
     fontSize: 28,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -903,7 +880,7 @@ const styles = StyleSheet.create({
   kpiValue: {
     fontSize: 28,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 14,
   },
   progressTrack: {
@@ -915,7 +892,7 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     borderRadius: 3,
   },
   kpiFooterRow: {
@@ -925,12 +902,12 @@ const styles = StyleSheet.create({
   },
   kpiTargetText: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   kpiPercentText: {
     fontSize: 13,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   taskCard: {
     flexDirection: 'row',
@@ -959,7 +936,7 @@ const styles = StyleSheet.create({
   taskTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   taskRight: {
     flexDirection: 'row',
@@ -997,7 +974,7 @@ const styles = StyleSheet.create({
   productsTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   seeAllButton: {
     flexDirection: 'row',
@@ -1007,7 +984,7 @@ const styles = StyleSheet.create({
   seeAllText: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   productsList: {
     paddingHorizontal: 16,
@@ -1046,17 +1023,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   productsEmptyText: {
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     fontSize: 13,
   },
   retryPill: {
-    backgroundColor: LIGHT_BLUE_BG,
+    backgroundColor: AppColors.lightBlueBg,
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 14,
   },
   retryPillText: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -1069,12 +1046,12 @@ const styles = StyleSheet.create({
   productName: {
     fontSize: 14,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 2,
   },
   productSku: {
     fontSize: 12,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 8,
   },
   productBadgesRow: {
@@ -1118,7 +1095,7 @@ const styles = StyleSheet.create({
   productPrice: {
     fontSize: 16,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   pressed: {
     opacity: 0.85,
@@ -1155,6 +1132,6 @@ const styles = StyleSheet.create({
   toastText: {
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
 });

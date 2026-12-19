@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -17,17 +16,13 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
-import { CustomerItem, fetchCustomers } from '@/services/customers';
+import { useCustomersInfiniteQuery } from '@/queries';
+import { CustomerItem } from '@/types';
 import { formatVnd } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
-const PAGE_SIZE = 20;
 
 function getInitials(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
@@ -56,20 +51,8 @@ export default function CustomersScreen() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const customersQuery = useInfiniteQuery({
-    queryKey: queryKeys.customers.list({ search: debouncedSearch || undefined }),
-    queryFn: ({ pageParam }) =>
-      fetchCustomers(accessToken!, {
-        search: debouncedSearch || undefined,
-        limit: PAGE_SIZE,
-        offset: pageParam,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const nextOffset = lastPage.meta.offset + lastPage.items.length;
-      return nextOffset < lastPage.meta.total ? nextOffset : undefined;
-    },
-    enabled: Boolean(accessToken),
+  const customersQuery = useCustomersInfiniteQuery({
+    search: debouncedSearch || undefined,
   });
 
   useRefreshOnFocus(customersQuery.refetch);
@@ -159,7 +142,7 @@ export default function CustomersScreen() {
             onPress={() => router.push('/customer-create')}
             accessibilityRole="button"
             accessibilityLabel="Thêm khách hàng">
-            <Ionicons name="add" size={24} color={BRAND_BLUE} />
+            <Ionicons name="add" size={24} color={AppColors.brandBlue} />
           </Pressable>
         </View>
 
@@ -186,7 +169,7 @@ export default function CustomersScreen() {
       <View style={styles.listContainer}>
         {isLoading ? (
           <View style={styles.centerState}>
-            <ActivityIndicator size="large" color={BRAND_BLUE} />
+            <ActivityIndicator size="large" color={AppColors.brandBlue} />
             <Text style={styles.stateText}>Đang tải khách hàng...</Text>
           </View>
         ) : errorMessage && items.length === 0 ? (
@@ -217,7 +200,7 @@ export default function CustomersScreen() {
                 <RefreshControl
                   refreshing={isRefreshing}
                   onRefresh={() => void customersQuery.refetch()}
-                  tintColor={BRAND_BLUE}
+                  tintColor={AppColors.brandBlue}
                 />
               }
               ListEmptyComponent={
@@ -229,7 +212,7 @@ export default function CustomersScreen() {
               ListFooterComponent={
                 isLoadingMore ? (
                   <View style={styles.footerLoader}>
-                    <ActivityIndicator color={BRAND_BLUE} />
+                    <ActivityIndicator color={AppColors.brandBlue} />
                   </View>
                 ) : undefined
               }
@@ -259,10 +242,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
@@ -289,7 +272,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 26,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   addButton: {
     width: 40,
@@ -313,7 +296,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     paddingVertical: 8,
   },
   listContainer: {
@@ -357,7 +340,7 @@ const styles = StyleSheet.create({
   avatarInitials: {
     fontSize: 15,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   customerBody: {
     flex: 1,
@@ -373,22 +356,22 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   debtText: {
     fontSize: 15,
     fontWeight: '600',
   },
   debtPositive: {
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   debtNeutral: {
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     fontWeight: '500',
   },
   metaLine: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   separator: {
     height: 1,
@@ -403,7 +386,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
   },
   errorText: {
@@ -412,7 +395,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -435,7 +418,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 18,
@@ -464,7 +447,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     textAlign: 'center',
   },
   modalCloseButton: {
@@ -485,18 +468,18 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 2,
   },
   detailValue: {
     fontSize: 15,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     lineHeight: 22,
   },
   detailDebtValue: {
     fontSize: 17,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   detailSpacing: {
     marginTop: 12,
@@ -507,7 +490,7 @@ const styles = StyleSheet.create({
   closePillBtn: {
     height: 48,
     borderRadius: 24,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

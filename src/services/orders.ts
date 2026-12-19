@@ -1,55 +1,14 @@
 import { ENV } from '@/constants/env';
 import { UnauthorizedError } from '@/services/auth';
-
-export interface CreateOrderItemPayload {
-  posProductId: number;
-  posVariantId?: number;
-  quantity: number;
-  price: number;
-  productName?: string;
-  variantName?: string;
-  unit?: string;
-  discountType?: 'FIXED' | 'PERCENT';
-  discount?: number;
-  note?: string;
-  originalPrice?: number;
-}
-
-export interface CreateOrderPayload {
-  posCustomerId: number;
-  posBranchId?: number;
-  items: CreateOrderItemPayload[];
-  visitId?: number;
-  clientId: string;
-  note?: string;
-  priceBookId?: number;
-  saleChannel?: string;
-  discountType?: 'FIXED' | 'PERCENT';
-  totalDiscount?: number;
-}
-
-export interface CreatedOrderData {
-  id?: number;
-  code?: string;
-  posInvoiceId?: number;
-  posInvoiceCode?: string;
-  total?: number;
-}
-
-interface ApiErrorObject {
-  code?: string;
-  message?: string;
-  detail?: {
-    reason?: string;
-  };
-}
-
-interface ApiResponse<T> {
-  success?: boolean;
-  data?: T;
-  message?: string | string[];
-  error?: string | ApiErrorObject;
-}
+import {
+  ApiResponse,
+  CreatedOrderData,
+  CreateOrderPayload,
+  FetchSaleOrdersParams,
+  OrderDetailData,
+  SaleOrderFiltersData,
+  SaleOrdersListData,
+} from '@/types';
 
 function extractErrorMessage<T>(payload: ApiResponse<T> | null, fallback: string): string {
   if (!payload) {
@@ -114,6 +73,131 @@ export async function createOrder(
 
   if (!response.ok || !payload?.success || !payload.data) {
     throw new Error(extractErrorMessage(payload, 'Không thể tạo đơn hàng.'));
+  }
+
+  return payload.data;
+}
+
+/**
+ * Fetches paginated sale orders from POS via GET /orders/sale.
+ */
+export async function fetchSaleOrders(
+  accessToken: string,
+  params: FetchSaleOrdersParams = {},
+): Promise<SaleOrdersListData> {
+  const baseUrl = ENV.API_URL.replace(/\/+$/, '');
+  const query = new URLSearchParams();
+
+  if (params.search) query.set('search', params.search);
+  if (params.status && params.status.length > 0) {
+    query.set('status', params.status.join(','));
+  }
+  if (params.source && params.source.length > 0) {
+    query.set('source', params.source.join(','));
+  }
+  if (params.fromDate) query.set('fromDate', params.fromDate);
+  if (params.toDate) query.set('toDate', params.toDate);
+  if (params.limit !== undefined) query.set('limit', String(params.limit));
+  if (params.offset !== undefined) query.set('offset', String(params.offset));
+  if (params.creatorIds && params.creatorIds.length > 0) {
+    query.set('creatorIds', params.creatorIds.join(','));
+  }
+
+  const qs = query.toString();
+  const url = `${baseUrl}/orders/sale${qs ? `?${qs}` : ''}`;
+
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: 'application/json',
+    },
+  });
+
+  if (response.status === 401) {
+    throw new UnauthorizedError();
+  }
+
+  let payload: ApiResponse<SaleOrdersListData> | null = null;
+  try {
+    payload = (await response.json()) as ApiResponse<SaleOrdersListData>;
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(extractErrorMessage(payload, 'Không thể tải danh sách đơn hàng.'));
+  }
+
+  return payload.data;
+}
+
+/**
+ * Fetches detail of an order from POS via GET /orders/{posInvoiceId}.
+ */
+export async function fetchOrderDetail(
+  accessToken: string,
+  posInvoiceId: number | string,
+): Promise<OrderDetailData> {
+  const baseUrl = ENV.API_URL.replace(/\/+$/, '');
+  const url = `${baseUrl}/orders/${posInvoiceId}`;
+
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: 'application/json',
+    },
+  });
+
+  if (response.status === 401) {
+    throw new UnauthorizedError();
+  }
+
+  let payload: ApiResponse<OrderDetailData> | null = null;
+  try {
+    payload = (await response.json()) as ApiResponse<OrderDetailData>;
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(extractErrorMessage(payload, 'Không thể tải chi tiết đơn hàng.'));
+  }
+
+  return payload.data;
+}
+
+/**
+ * Fetches filter metadata (staff list) for sale orders via GET /orders/sale/filters.
+ */
+export async function fetchSaleOrderFilters(
+  accessToken: string,
+): Promise<SaleOrderFiltersData> {
+  const baseUrl = ENV.API_URL.replace(/\/+$/, '');
+  const url = `${baseUrl}/orders/sale/filters`;
+
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: 'application/json',
+    },
+  });
+
+  if (response.status === 401) {
+    throw new UnauthorizedError();
+  }
+
+  let payload: ApiResponse<SaleOrderFiltersData> | null = null;
+  try {
+    payload = (await response.json()) as ApiResponse<SaleOrderFiltersData>;
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok || !payload?.success || !payload.data) {
+    throw new Error(extractErrorMessage(payload, 'Không thể tải bộ lọc đơn hàng.'));
   }
 
   return payload.data;

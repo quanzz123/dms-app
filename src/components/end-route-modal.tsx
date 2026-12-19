@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -15,19 +14,13 @@ import {
   View,
 } from 'react-native';
 
+import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
-import { queryKeys } from '@/lib/query-keys';
+import { useEndRouteDayMutation } from '@/mutations';
+import { useSkipReasonsQuery } from '@/queries';
 import { UnauthorizedError } from '@/services/auth';
-import {
-  endRouteDay,
-  fetchSkipReasons,
-  RouteDay,
-} from '@/services/route-days';
+import { RouteDay } from '@/types';
 
-const BRAND_BLUE = '#0068B7';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 interface EndRouteModalProps {
   visible: boolean;
@@ -43,7 +36,6 @@ export function EndRouteModal({
   onSuccess,
 }: EndRouteModalProps) {
   const { session } = useAuth();
-  const queryClient = useQueryClient();
   const accessToken = session?.accessToken;
 
   const [selectedReasons, setSelectedReasons] = useState<Record<number, string>>({});
@@ -57,11 +49,7 @@ export function EndRouteModal({
   const visitedCount = routeDay.progress?.done ?? routeDay.totalStops - remainingStops.length;
   const totalStops = routeDay.progress?.total ?? routeDay.totalStops;
 
-  const skipReasonsQuery = useQuery({
-    queryKey: ['routeDays', 'skipReasons'],
-    queryFn: () => fetchSkipReasons(accessToken!),
-    enabled: Boolean(visible && accessToken),
-  });
+  const skipReasonsQuery = useSkipReasonsQuery(visible);
 
   const skipReasons = useMemo(
     () => skipReasonsQuery.data ?? [],
@@ -85,40 +73,38 @@ export function EndRouteModal({
     return missing;
   }, [notesByStop, remainingStops, selectedReasons, skipReasons]);
 
-  const endRouteMutation = useMutation({
-    mutationFn: () =>
-      endRouteDay(accessToken!, {
-        reasons: remainingStops.map((stop) => ({
-          stopId: stop.id,
-          reasonCode: selectedReasons[stop.id],
-          note: (notesByStop[stop.id] ?? '').trim() || undefined,
-        })),
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.routeDays.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.visits.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.overview.all });
-      onClose();
-      onSuccess();
-      Alert.alert('Thành công', 'Đã kết thúc tuyến hôm nay.');
-    },
-    onError: (error) => {
-      if (error instanceof UnauthorizedError) {
-        return;
-      }
-      Alert.alert(
-        'Không thể kết thúc tuyến',
-        error instanceof Error ? error.message : 'Vui lòng thử lại.',
-      );
-    },
-  });
+  const endRouteMutation = useEndRouteDayMutation();
 
   const isSubmitting = endRouteMutation.isPending;
   const canSubmit = missingCount === 0 && !isSubmitting;
 
   const handleConfirmEnd = () => {
     if (!accessToken || !canSubmit) return;
-    endRouteMutation.mutate();
+    endRouteMutation.mutate(
+      {
+        reasons: remainingStops.map((stop) => ({
+          stopId: stop.id,
+          reasonCode: selectedReasons[stop.id],
+          note: (notesByStop[stop.id] ?? '').trim() || undefined,
+        })),
+      },
+      {
+        onSuccess: () => {
+          onClose();
+          onSuccess();
+          Alert.alert('Thành công', 'Đã kết thúc tuyến hôm nay.');
+        },
+        onError: (error) => {
+          if (error instanceof UnauthorizedError) {
+            return;
+          }
+          Alert.alert(
+            'Không thể kết thúc tuyến',
+            error instanceof Error ? error.message : 'Vui lòng thử lại.',
+          );
+        },
+      },
+    );
   };
 
   return (
@@ -155,7 +141,7 @@ export function EndRouteModal({
                 if (!isSubmitting) onClose();
               }}
               hitSlop={8}>
-              <Ionicons name="close" size={18} color={BRAND_BLUE} />
+              <Ionicons name="close" size={18} color={AppColors.brandBlue} />
             </Pressable>
           </View>
 
@@ -171,7 +157,7 @@ export function EndRouteModal({
 
           {isLoadingReasons && skipReasons.length === 0 ? (
             <View style={styles.loaderBox}>
-              <ActivityIndicator size="small" color={BRAND_BLUE} />
+              <ActivityIndicator size="small" color={AppColors.brandBlue} />
               <Text style={styles.loaderText}>Đang tải danh sách lý do...</Text>
             </View>
           ) : (
@@ -304,7 +290,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
   sheet: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 16,
@@ -336,11 +322,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   subtitle: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   closeBtn: {
@@ -354,7 +340,7 @@ const styles = StyleSheet.create({
   },
   instructionText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginBottom: 12,
   },
   loaderBox: {
@@ -365,7 +351,7 @@ const styles = StyleSheet.create({
   },
   loaderText: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   scroll: {
     flexGrow: 0,
@@ -406,11 +392,11 @@ const styles = StyleSheet.create({
   stopName: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   stopSub: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
   },
   reasonsGrid: {
     flexDirection: 'row',
@@ -429,30 +415,30 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   reasonPillSelected: {
-    borderColor: BRAND_BLUE,
+    borderColor: AppColors.brandBlue,
     backgroundColor: '#EFF6FF',
   },
   reasonText: {
     fontSize: 14,
     fontWeight: '500',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   reasonTextSelected: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontWeight: '700',
   },
   noteInput: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   submitBtn: {
     height: 50,
     borderRadius: 25,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },

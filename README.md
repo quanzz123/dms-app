@@ -1,56 +1,89 @@
-# Welcome to your Expo app 👋
+# Sale One App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Ứng dụng di động hỗ trợ nhân viên kinh doanh và giao hàng (DMS) quản lý tuyến đi, check-in/check-out điểm bán, tạo đơn hàng, theo dõi KPI, nhiệm vụ và yêu cầu trả hàng/bảo hành.
 
-## Get started
+## Công nghệ sử dụng
 
-1. Install dependencies
+- **Nền tảng**: Expo SDK 58 (`~58.1.3`), React Native (`0.88.2`), React (`19.3.0` với `reactCompiler: true`), TypeScript (`~6.0.3`, `strict: true`)
+- **Điều hướng**: Expo Router (`~58.1.0`, file-based routing, `typedRoutes: true`)
+- **Server State & Data Fetching**: TanStack Query (`@tanstack/react-query`)
+- **Client State**: Zustand (`zustand`)
+- **Form & Validation**: React Hook Form (`react-hook-form`), Zod (`zod`), `@hookform/resolvers`
+- **UI & Native APIs**: `@expo/ui`, `@expo/vector-icons`, `react-native-reanimated`, `react-native-gesture-handler`, `expo-image`, `expo-location`, `expo-image-picker`, `expo-image-manipulator`, `expo-secure-store`, `expo-crypto`
+- **Linting**: ESLint 9 + `eslint-config-expo`
 
-   ```bash
-   npm install
-   ```
+## Tính năng chính
 
-2. Start the app
+- **Xác thực**: Đăng nhập phân quyền (`sale` / `driver`), lưu phiên bảo mật bằng `expo-secure-store`, tự động đăng xuất khi token hết hạn (`401`).
+- **Tổng quan & KPI**: Theo dõi doanh thu, tiến độ tuyến trong ngày, đơn hàng hôm nay và KPI theo tháng/quý/năm.
+- **Tuyến đi & Ghé thăm**: Xem tuyến hôm nay, quản lý/tạo/chỉnh sửa tuyến, bắt đầu tuyến, check-in GPS kèm ảnh chụp, check-out ghi nhận kết quả và kết thúc tuyến.
+- **Khách hàng**: Tìm kiếm khách hàng, xem chi tiết công nợ/công nợ quá hạn, tạo khách hàng mới (kèm địa giới hành chính và avatar), quản lý ghi chú kinh nghiệm.
+- **Sản phẩm & Đơn hàng**: Tra cứu danh sách sản phẩm, bảng giá theo khách hàng, chọn sản phẩm mua gần đây, lưu tạm giỏ hàng trên thiết bị (Zustand) và tạo đơn hàng.
+- **Nhiệm vụ & Thông báo**: Danh sách nhiệm vụ theo trạng thái, hoàn thành/giải trình nhiệm vụ kèm ảnh; xem thông báo hệ thống/nội bộ và đánh dấu đã đọc.
+- **Trả hàng & Bảo hành**: Tạo mới, chỉnh sửa và theo dõi trạng thái yêu cầu trả hàng / bảo hành.
 
-   ```bash
-   npx expo start
-   ```
+## Cấu trúc thư mục
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```text
+src/
+├── app/            # Các màn hình và navigator (Expo Router)
+│   └── (tabs)/     # Tab chính: Tổng quan, Tuyến đi, Khách hàng, Đơn hàng, Cá nhân
+├── components/     # UI components và modals dùng chung
+├── constants/      # Cấu hình môi trường (env) và theme
+├── contexts/       # AuthContext (hydrate phiên đăng nhập, signIn, signOut)
+├── hooks/          # Custom hooks (useRefreshOnFocus, useTheme, ...)
+├── lib/            # queryClient (xử lý 401 toàn cục, AppState focus) & queryKeys
+├── mutations/      # TanStack Query mutation hooks theo từng domain (@/mutations)
+├── queries/        # TanStack Query query/infiniteQuery hooks theo từng domain (@/queries)
+├── schemas/        # Zod schemas và *FormValues types (@/schemas)
+├── services/       # Hàm async gọi REST API thuần (fetch / XMLHttpRequest)
+├── stores/         # Zustand stores cho client state (@/stores)
+├── types/          # Toàn bộ interface/type của domain và API (@/types)
+└── utils/          # Tiện ích format và secure storage
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+> Xem thêm quy ước phát triển và checklist mở rộng tính năng tại [AGENTS.md](./AGENTS.md).
 
-### Other setup steps
+## Cài đặt và chạy dự án
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### 1. Cài đặt dependencies
 
-## Learn more
+```bash
+npm install
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+*(Khi thêm thư viện mới tương thích Expo SDK, luôn dùng `npx expo install <package>`.)*
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### 2. Cấu hình biến môi trường
 
-## Join the community
+Sao chép file mẫu `.env.example` thành `.env` và điền URL API:
 
-Join our community of developers creating universal apps.
+```bash
+EXPO_PUBLIC_API_URL=https://dms-api.wowup.asia
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### 3. Khởi chạy
+
+```bash
+npm start            # Mở Expo Dev Server
+npm run android      # Chạy trên Android
+npm run ios          # Chạy trên iOS
+npm run web          # Chạy bản Web
+```
+
+### 4. Kiểm tra mã nguồn
+
+```bash
+npx tsc --noEmit     # Kiểm tra TypeScript
+npm run lint         # Chạy ESLint (npx expo lint)
+```
+
+## Build với EAS
+
+Dự án đã cấu hình sẵn các build profile trong `eas.json` (`development`, `preview`, `production`):
+
+```bash
+npx eas-cli@latest build --profile development
+npx eas-cli@latest build --profile preview
+npx eas-cli@latest build --profile production
+```

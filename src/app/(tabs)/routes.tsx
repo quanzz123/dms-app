@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -17,22 +16,15 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { getStopBadgeColors } from '@/constants/status';
+import { AppColors } from '@/constants/theme';
 import { EndRouteModal } from '@/components/end-route-modal';
 import { useAuth } from '@/contexts/auth-context';
 import { useRefreshOnFocus } from '@/hooks/use-refresh-on-focus';
-import { queryKeys } from '@/lib/query-keys';
-import {
-  fetchTodayRouteDay,
-  RouteDayStop,
-  RouteDayStopStatus,
-} from '@/services/route-days';
-import { fetchCurrentVisit } from '@/services/visits';
+import { useCurrentVisitQuery, useTodayRouteDayQuery } from '@/queries';
+import { RouteDayStop } from '@/types';
+import { formatHHMM } from '@/utils/format';
 
-const BRAND_BLUE = '#0068B7';
-const LIGHT_BLUE_BG = '#E5F1FB';
-const SCREEN_BG = '#F4F7FA';
-const TEXT_DARK = '#111827';
-const TEXT_MUTED = '#6B7280';
 
 const DAY_NAMES_VI = [
   'Chủ nhật',
@@ -52,15 +44,6 @@ function formatRouteDateVi(isoDate: string): string {
   return `${dayName ? `${dayName}, ` : ''}${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
-function formatHHMM(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
-}
-
 function formatVisitDuration(
   checkInAt: string | null | undefined,
   checkOutAt: string | null | undefined,
@@ -74,23 +57,6 @@ function formatVisitDuration(
   );
   if (!start || !end) return null;
   return `${start} → ${end} · ${diffMin} phút`;
-}
-
-function getStopBadgeColors(status: RouteDayStopStatus): {
-  bg: string;
-  text: string;
-  showCheck: boolean;
-} {
-  if (status === 'visited') {
-    return { bg: '#10B981', text: '#FFFFFF', showCheck: true };
-  }
-  if (status === 'visiting') {
-    return { bg: BRAND_BLUE, text: '#FFFFFF', showCheck: false };
-  }
-  if (status === 'gps_exception' || status === 'skipped') {
-    return { bg: '#F59E0B', text: '#FFFFFF', showCheck: false };
-  }
-  return { bg: '#94A3B8', text: '#FFFFFF', showCheck: false };
 }
 
 function SleepingCalendarIllustration() {
@@ -148,17 +114,8 @@ export default function RoutesScreen() {
     };
   }, [startedToast, router]);
 
-  const todayRouteQuery = useQuery({
-    queryKey: queryKeys.routeDays.today,
-    queryFn: () => fetchTodayRouteDay(accessToken!),
-    enabled: Boolean(accessToken),
-  });
-
-  const currentVisitQuery = useQuery({
-    queryKey: queryKeys.visits.current,
-    queryFn: () => fetchCurrentVisit(accessToken!).catch(() => null),
-    enabled: Boolean(accessToken),
-  });
+  const todayRouteQuery = useTodayRouteDayQuery();
+  const currentVisitQuery = useCurrentVisitQuery(true);
 
   useRefreshOnFocus(todayRouteQuery.refetch);
   useRefreshOnFocus(currentVisitQuery.refetch);
@@ -257,14 +214,14 @@ export default function RoutesScreen() {
             onPress={() => router.push('/routes-list')}
             accessibilityRole="button"
             accessibilityLabel="Các tuyến đi">
-            <Ionicons name="map-outline" size={20} color={BRAND_BLUE} />
+            <Ionicons name="map-outline" size={20} color={AppColors.brandBlue} />
           </Pressable>
         </View>
       </SafeAreaView>
 
       {isLoading && !routeDay ? (
         <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={BRAND_BLUE} />
+          <ActivityIndicator size="large" color={AppColors.brandBlue} />
         </View>
       ) : errorMessage && !routeDay ? (
         <View style={styles.centerBox}>
@@ -293,7 +250,7 @@ export default function RoutesScreen() {
                   setIsRefreshing(true);
                   loadTodayRoute();
                 }}
-                tintColor={BRAND_BLUE}
+                tintColor={AppColors.brandBlue}
               />
             }
             showsVerticalScrollIndicator={false}>
@@ -311,7 +268,7 @@ export default function RoutesScreen() {
                     <Text style={styles.openVisitSub}>Bấm để mở lại màn Check-out</Text>
                   </View>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color={BRAND_BLUE} />
+                <Ionicons name="chevron-forward" size={18} color={AppColors.brandBlue} />
               </Pressable>
             )}
 
@@ -385,7 +342,7 @@ export default function RoutesScreen() {
                     ]}
                     onPress={() => handleOpenDirections(nextStop)}
                     accessibilityLabel="Chỉ đường">
-                    <Ionicons name="navigate-outline" size={18} color={BRAND_BLUE} />
+                    <Ionicons name="navigate-outline" size={18} color={AppColors.brandBlue} />
                   </Pressable>
 
                   <Pressable
@@ -395,7 +352,7 @@ export default function RoutesScreen() {
                     ]}
                     onPress={() => handleCallStop(nextStop)}
                     accessibilityLabel="Gọi điện">
-                    <Ionicons name="call-outline" size={18} color={BRAND_BLUE} />
+                    <Ionicons name="call-outline" size={18} color={AppColors.brandBlue} />
                   </Pressable>
                 </View>
 
@@ -584,7 +541,7 @@ export default function RoutesScreen() {
                 setIsRefreshing(true);
                 loadTodayRoute();
               }}
-              tintColor={BRAND_BLUE}
+              tintColor={AppColors.brandBlue}
             />
           }
           showsVerticalScrollIndicator={false}>
@@ -605,7 +562,7 @@ export default function RoutesScreen() {
             <Pressable
               style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
               onPress={() => router.push('/route-create')}>
-              <Ionicons name="add" size={20} color={BRAND_BLUE} />
+              <Ionicons name="add" size={20} color={AppColors.brandBlue} />
               <Text style={styles.secondaryButtonText}>Tạo tuyến</Text>
             </Pressable>
           </View>
@@ -644,10 +601,10 @@ const cardShadow = Platform.select({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
   },
   safeTop: {
-    backgroundColor: SCREEN_BG,
+    backgroundColor: AppColors.screenBg,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
@@ -677,11 +634,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   headerDate: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     marginTop: 2,
   },
   mapIconBtn: {
@@ -718,7 +675,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryBtn: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -748,7 +705,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -758,11 +715,11 @@ const styles = StyleSheet.create({
   openVisitTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   openVisitSub: {
     fontSize: 12,
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     marginTop: 1,
   },
   nextStopCard: {
@@ -781,11 +738,11 @@ const styles = StyleSheet.create({
   nextStopTag: {
     fontSize: 14,
     fontWeight: '600',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   progressCount: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     fontWeight: '500',
   },
   nextStopInfoRow: {
@@ -815,11 +772,11 @@ const styles = StyleSheet.create({
   nextStopName: {
     fontSize: 18,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   nextStopAddress: {
     fontSize: 14,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     lineHeight: 20,
   },
   nextStopActions: {
@@ -836,7 +793,7 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 44,
     borderRadius: 22,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   checkinText: {
     fontSize: 15,
@@ -847,7 +804,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: LIGHT_BLUE_BG,
+    backgroundColor: AppColors.lightBlueBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -865,7 +822,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#10B981',
   },
   progressSegmentActive: {
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
   },
   stopsCard: {
     backgroundColor: '#FFFFFF',
@@ -918,7 +875,7 @@ const styles = StyleSheet.create({
   stopName: {
     fontSize: 16,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     flexShrink: 1,
   },
   statusTag: {
@@ -950,7 +907,7 @@ const styles = StyleSheet.create({
   },
   stopAddress: {
     fontSize: 13,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     lineHeight: 18,
   },
   pinnedNoteRow: {
@@ -966,7 +923,7 @@ const styles = StyleSheet.create({
   },
   behalfText: {
     fontSize: 12,
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontWeight: '500',
     marginTop: 2,
   },
@@ -993,7 +950,7 @@ const styles = StyleSheet.create({
   addStopText: {
     fontSize: 15,
     fontWeight: '700',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   endRouteBtn: {
     flex: 1,
@@ -1033,7 +990,7 @@ const styles = StyleSheet.create({
   },
   calendarTopBar: {
     height: 12,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'flex-start',
@@ -1080,7 +1037,7 @@ const styles = StyleSheet.create({
     right: 6,
     fontSize: 11,
     fontWeight: '800',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   sleepZ2: {
     position: 'absolute',
@@ -1088,18 +1045,18 @@ const styles = StyleSheet.create({
     right: 0,
     fontSize: 13,
     fontWeight: '800',
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
   },
   emptyTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
     marginBottom: 8,
     textAlign: 'center',
   },
   emptySubtitle: {
     fontSize: 15,
-    color: TEXT_MUTED,
+    color: AppColors.textMuted,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 24,
@@ -1110,7 +1067,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: BRAND_BLUE,
+    backgroundColor: AppColors.brandBlue,
     width: '100%',
     height: 50,
     borderRadius: 25,
@@ -1126,13 +1083,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: LIGHT_BLUE_BG,
+    backgroundColor: AppColors.lightBlueBg,
     width: '100%',
     height: 50,
     borderRadius: 25,
   },
   secondaryButtonText: {
-    color: BRAND_BLUE,
+    color: AppColors.brandBlue,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -1171,7 +1128,7 @@ const styles = StyleSheet.create({
   toastText: {
     fontSize: 15,
     fontWeight: '700',
-    color: TEXT_DARK,
+    color: AppColors.textDark,
   },
   endedSummaryCard: {
     backgroundColor: '#D8F3E5',

@@ -48,6 +48,31 @@ export const queryKeys = {
       ['returnRequests', 'list', params] as const,
     detail: (id: number) => ['returnRequests', 'detail', id] as const,
   },
+  returnOrders: {
+    all: ['returnOrders'] as const,
+    list: (params: {
+      search?: string;
+      status?: string;
+      type?: string;
+      fromDate?: string;
+      toDate?: string;
+    }) => ['returnOrders', 'list', params] as const,
+    detail: (posReturnOrderId: number) =>
+      ['returnOrders', 'detail', posReturnOrderId] as const,
+  },
+  orders: {
+    all: ['orders'] as const,
+    saleList: (params: {
+      search?: string;
+      status?: string;
+      source?: string;
+      fromDate?: string;
+      toDate?: string;
+      creatorIds?: string;
+    }) => ['orders', 'saleList', params] as const,
+    saleFilters: ['orders', 'saleFilters'] as const,
+    detail: (posInvoiceId: number) => ['orders', 'detail', posInvoiceId] as const,
+  },
   locations: {
     provinces: ['locations', 'provinces'] as const,
     districts: (provinceCode: string) => ['locations', 'districts', provinceCode] as const,
