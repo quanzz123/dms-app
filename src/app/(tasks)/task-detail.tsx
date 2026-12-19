@@ -428,9 +428,9 @@ export default function TaskDetailScreen() {
                       horizontal
                       showsHorizontalScrollIndicator={false}
                       contentContainerStyle={styles.photosRow}>
-                      {task.result.photos.map((photo) => (
+                      {task.result.photos.map((photo, index) => (
                         <Image
-                          key={photo.mediaId}
+                          key={`${photo.mediaId ?? photo.url ?? 'photo'}-${index}`}
                           source={{ uri: photo.url }}
                           style={styles.photoThumb}
                           contentFit="cover"
@@ -458,9 +458,9 @@ export default function TaskDetailScreen() {
                       horizontal
                       showsHorizontalScrollIndicator={false}
                       contentContainerStyle={styles.photosRow}>
-                      {task.explanation.photos.map((photo) => (
+                      {task.explanation.photos.map((photo, index) => (
                         <Image
-                          key={photo.mediaId}
+                          key={`${photo.mediaId ?? photo.url ?? 'photo'}-${index}`}
                           source={{ uri: photo.url }}
                           style={styles.photoThumb}
                           contentFit="cover"

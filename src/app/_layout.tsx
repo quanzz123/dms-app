@@ -8,9 +8,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
+import { installDevNetworkLogger } from '@/lib/dev-network-logger';
 import { queryClient, subscribeAppStateFocus } from '@/lib/query-client';
 import { useAppUiStore } from '@/stores';
 
+installDevNetworkLogger();
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
